@@ -23,11 +23,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Divider
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,13 +37,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun AboutScreen(onNavigateBack: () -> Unit) {
     val scrollState = rememberScrollState()
-    val uriHandler = LocalUriHandler.current
     val websiteUrl = stringResource(R.string.about_website)
 
     Scaffold(
@@ -61,7 +60,7 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                 title = { Text(stringResource(R.string.about_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -89,29 +88,7 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                 textAlign = TextAlign.Center
             )
 
-            val websiteText = buildAnnotatedString {
-                pushStringAnnotation(tag = "URL", annotation = websiteUrl)
-                withStyle(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
-                ) {
-                    append(websiteUrl)
-                }
-                pop()
-            }
-
-            ClickableText(
-                text = websiteText,
-                onClick = { offset ->
-                    websiteText.getStringAnnotations(tag = "URL", start = offset, end = offset)
-                        .firstOrNull()?.let { annotation ->
-                            uriHandler.openUri(annotation.item)
-                        }
-                },
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            AboutLink(websiteUrl, Modifier.padding(bottom = 8.dp))
 
             val sourceUrl = stringResource(R.string.about_website_source)
             Column(
@@ -124,31 +101,10 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                val sourceText = buildAnnotatedString {
-                    pushStringAnnotation(tag = "URL", annotation = sourceUrl)
-                    withStyle(
-                        style = SpanStyle(
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 14.sp
-                        )
-                    ) {
-                        append(sourceUrl)
-                    }
-                    pop()
-                }
-
-                ClickableText(
-                    text = sourceText,
-                    onClick = { offset ->
-                        sourceText.getStringAnnotations(tag = "URL", start = offset, end = offset)
-                            .firstOrNull()?.let { annotation ->
-                                uriHandler.openUri(annotation.item)
-                            }
-                    }
-                )
+                AboutLink(sourceUrl)
             }
 
-            Divider()
+            HorizontalDivider()
 
             Text(
                 text = stringResource(R.string.about_license),
@@ -162,7 +118,7 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                 textAlign = TextAlign.Start
             )
 
-            Divider()
+            HorizontalDivider()
 
             Text(
                 text = stringResource(
@@ -176,4 +132,15 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
             )
         }
     }
+}
+
+@Composable
+private fun AboutLink(url: String, modifier: Modifier = Modifier) {
+    val style = SpanStyle(color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
+    Text(
+        text = buildAnnotatedString {
+            withLink(LinkAnnotation.Url(url, TextLinkStyles(style))) { append(url) }
+        },
+        modifier = modifier
+    )
 }

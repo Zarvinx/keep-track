@@ -20,7 +20,6 @@ package com.zarvinx.keep_track.tvdb
 import android.util.Log
 import com.zarvinx.keep_track.KeepTrackApplication
 import com.uwetrottmann.tmdb2.entities.AppendToResponse
-import com.uwetrottmann.tmdb2.entities.TvSeason
 import com.uwetrottmann.tmdb2.entities.TvShow
 import com.uwetrottmann.tmdb2.enumerations.AppendToResponseItem
 import com.uwetrottmann.tmdb2.enumerations.ExternalSource
@@ -121,8 +120,7 @@ class Client {
             val includes = AppendToResponse(AppendToResponseItem.EXTERNAL_IDS)
             var lookupResult: TvShow? = null
 
-            if (showIds["tmdbId"] != null) {
-                val tmdbId = showIds["tmdbId"]!!.toInt()
+            showIds["tmdbId"]?.toIntOrNull()?.let { tmdbId ->
                 lookupResult = bodyOrNull(executeWithRetry {
                     tmdb.tvService().tv(tmdbId, language, includes).execute()
                 })
@@ -132,10 +130,9 @@ class Client {
                 val findResults = bodyOrNull(executeWithRetry {
                     tmdb.findService().find(showIds["tvdbId"], ExternalSource.TVDB_ID, language).execute()
                 })
-                if (findResults?.tv_results?.isNotEmpty() == true) {
-                    val sparseShow = findResults.tv_results[0]
+                findResults?.tv_results?.firstOrNull()?.id?.let { id ->
                     lookupResult = bodyOrNull(executeWithRetry {
-                        tmdb.tvService().tv(sparseShow.id, language, includes).execute()
+                        tmdb.tvService().tv(id, language, includes).execute()
                     })
                 }
             }
@@ -144,17 +141,16 @@ class Client {
                 val findResults = bodyOrNull(executeWithRetry {
                     tmdb.findService().find(showIds["imdbId"], ExternalSource.IMDB_ID, language).execute()
                 })
-                if (findResults?.tv_results?.isNotEmpty() == true) {
-                    val sparseShow = findResults.tv_results[0]
+                findResults?.tv_results?.firstOrNull()?.id?.let { id ->
                     lookupResult = bodyOrNull(executeWithRetry {
-                        tmdb.tvService().tv(sparseShow.id, language, includes).execute()
+                        tmdb.tvService().tv(id, language, includes).execute()
                     })
                 }
             }
 
             lookupResult?.let { series ->
                 GetShowParser().parse(series, language)?.also { show ->
-                    show.episodes = getEpisodesForShow(series, language)
+                    show.episodes = getEpisodesForShow(series, language) ?: return null
                 }
             }
         } catch (e: IOException) {
@@ -173,7 +169,7 @@ class Client {
             val series = bodyOrNull(seriesResponse) ?: return null
             val show = GetShowParser().parse(series, language) ?: return null
             if (includeEpisodes) {
-                show.episodes = getEpisodesForShow(series, language)
+                show.episodes = getEpisodesForShow(series, language) ?: return null
             }
             show
         } catch (e: IOException) {
@@ -182,26 +178,15 @@ class Client {
         }
     }
 
-    fun getEpisodesForShow(series: TvShow, language: String): List<Episode> {
-        val episodeCount = series.number_of_episodes ?: 64
-        val episodes = ArrayList<Episode>(episodeCount)
-        val episodesParser = GetEpisodesParser()
-        if (series.number_of_seasons != null) {
-            for (seasonStub in series.seasons.orEmpty()) {
-                try {
-                    val includes = AppendToResponse(AppendToResponseItem.EXTERNAL_IDS)
-                    val seasonNumber = seasonStub.season_number ?: continue
-                    val seasonResponse = executeWithRetry {
-                        tmdb.tvSeasonsService().season(series.id, seasonNumber, language, includes).execute()
-                    }
-                    val season: TvSeason = bodyOrNull(seasonResponse) ?: continue
-                    episodesParser.parse(season.episodes)?.let { episodes.addAll(it) }
-                } catch (e: IOException) {
-                    e.printStackTrace()
-                }
+    private fun getEpisodesForShow(series: TvShow, language: String): List<Episode>? {
+        val showId = series.id ?: return null
+        val includes = AppendToResponse(AppendToResponseItem.EXTERNAL_IDS)
+        return loadCompleteEpisodes(series) { seasonNumber ->
+            val response = executeWithRetry {
+                tmdb.tvSeasonsService().season(showId, seasonNumber, language, includes).execute()
             }
+            GetEpisodesParser().parse(bodyOrNull(response)?.episodes)
         }
-        return episodes
     }
 
     companion object {
@@ -212,4 +197,22 @@ class Client {
         private const val BASE_RETRY_DELAY_MS = 1000L
         private var lastRequestAtMs = 0L
     }
+}
+
+// Refresh reconciles by deletion, so a failed season fetch must never look like an empty season.
+internal fun loadCompleteEpisodes(series: TvShow, fetch: (Int) -> List<Episode>?): List<Episode>? {
+    val seasons = series.seasons ?: return null
+    val expected = series.number_of_seasons ?: return null
+    val numbers = seasons.map { it.season_number ?: return null }
+    if (numbers.count { it > 0 } < expected || numbers.distinct().size != numbers.size) return null
+    val result = mutableListOf<Episode>()
+    for (season in seasons) {
+        val number = season.season_number ?: return null
+        val episodes = fetch(number) ?: return null
+        if (episodes.size < (season.episode_count ?: 0)) return null
+        if (episodes.any { it.seasonNumber != number || it.episodeNumber <= 0 }) return null
+        result.addAll(episodes)
+    }
+    if (result.isEmpty() && series.number_of_episodes != 0) return null
+    return result
 }

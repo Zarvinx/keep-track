@@ -38,7 +38,7 @@ import coil3.compose.AsyncImage
 import com.zarvinx.keep_track.R
 import com.zarvinx.keep_track.tvdb.Show
 import java.text.SimpleDateFormat
-import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
 fun AddShowSearchScreen(
@@ -121,7 +121,7 @@ fun ShowSearchResultItem(
     onClick: () -> Unit
 ) {
     val releaseYear = show.firstAired?.let { date ->
-        SimpleDateFormat("yyyy", Locale.getDefault()).format(date)
+        SimpleDateFormat("yyyy", LocalConfiguration.current.locales[0]).format(date)
     }
     
     val posterUrl = show.posterPath?.takeIf { it.isNotEmpty() }?.let {

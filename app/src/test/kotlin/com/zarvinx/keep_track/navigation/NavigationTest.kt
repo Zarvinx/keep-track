@@ -57,6 +57,19 @@ class NavigationTest {
     }
 
     @Test
+    fun librarySearchFiltersAndClearsWithoutLeavingHome() {
+        val card = hasContentDescription("Night Ferry")
+        waitFor(card)
+        ui.onNodeWithContentDescription("Search").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("unrelated")
+        ui.waitUntil(5000) { ui.onAllNodes(card).fetchSemanticsNodes().isEmpty() }
+        ui.onNode(hasSetTextAction()).performTextClearance()
+        waitFor(card)
+        back()
+        ui.onNodeWithContentDescription("Settings").assertExists()
+    }
+
+    @Test
     fun searchDismissesBeforeLeavingLibraryAndSettingsRestores() {
         ui.onNodeWithContentDescription("Search").performClick()
         ui.onNodeWithText("Search shows in library").assertExists()

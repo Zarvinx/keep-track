@@ -36,9 +36,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.preference.PreferenceManager
@@ -102,10 +103,10 @@ fun SettingsScreen(
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
-    val languageEntries = context.resources.getStringArray(R.array.language_entries)
-    val languageValues = context.resources.getStringArray(R.array.language_values)
-    val periodEntries = context.resources.getStringArray(R.array.auto_refresh_period_entries)
-    val periodValues = context.resources.getStringArray(R.array.auto_refresh_period_values)
+    val languageEntries = stringArrayResource(R.array.language_entries)
+    val languageValues = stringArrayResource(R.array.language_values)
+    val periodEntries = stringArrayResource(R.array.auto_refresh_period_entries)
+    val periodValues = stringArrayResource(R.array.auto_refresh_period_values)
 
     var selectedLanguage by remember { mutableStateOf(prefs.getString("pref_language", "en") ?: "en") }
     var autoRefreshEnabled by remember { mutableStateOf(prefs.getBoolean("pref_auto_refresh_enabled", false)) }
@@ -154,7 +155,7 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.menu_settings)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -192,7 +193,7 @@ fun SettingsScreen(
                 onClick = { showAccentColorsDialog = true }
             )
 
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             SettingsCategoryHeader(stringResource(R.string.pref_auto_refresh_category))
 
@@ -203,7 +204,6 @@ fun SettingsScreen(
                 onCheckedChange = {
                     autoRefreshEnabled = it
                     prefs.edit().putBoolean("pref_auto_refresh_enabled", it).apply()
-                    AutoRefreshHelper.getInstance(context).rescheduleAlarm()
                 }
             )
 
@@ -225,7 +225,7 @@ fun SettingsScreen(
                 }
             )
 
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             SettingsCategoryHeader(stringResource(R.string.pref_data_category))
             SettingsListItem(
@@ -234,7 +234,7 @@ fun SettingsScreen(
                 onClick = onBackupSettings
             )
 
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SettingsListItem(
                 title = stringResource(R.string.menu_about),
                 summary = stringResource(R.string.about_description),
@@ -268,7 +268,6 @@ fun SettingsScreen(
             onSelect = {
                 autoRefreshPeriod = it
                 prefs.edit().putString("pref_auto_refresh_period", it).apply()
-                AutoRefreshHelper.getInstance(context).rescheduleAlarm()
             },
             onDismiss = { showPeriodDialog = false }
         )

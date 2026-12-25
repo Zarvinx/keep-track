@@ -31,7 +31,7 @@ object FileUtilities {
 
     fun get_suggested_filename(): String {
         val today = Date()
-        val formatter = SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.getDefault())
+        val formatter = SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.ROOT)
         return "keep_track_${formatter.format(today)}.json"
     }
 
@@ -64,10 +64,16 @@ object FileUtilities {
             .sortedByDescending { it.lastModified() }
     }
 
-    fun prune_old_backups(context: Context, maxBackupCount: Int) {
+    private val backupName = Regex("""keep_track_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}(?: \([0-9]+\))?\.json""")
+
+    internal fun isManagedBackup(name: String?): Boolean = name != null && backupName.matches(name)
+
+    fun prune_old_backups(context: Context, maxBackupCount: Int, latest: Uri? = null) {
         val keep = maxBackupCount.coerceIn(1, 100)
-        val backups = get_backup_document_files(context)
-        if (backups.size <= keep) return
-        backups.drop(keep).forEach { it.delete() }
+        // Never prune arbitrary JSON documents or the file we just wrote, even on timestamp ties.
+        val backups = get_backup_document_files(context).filter { it.isFile && isManagedBackup(it.name) }
+        if (latest != null && backups.none { it.uri == latest }) return
+        val older = backups.filterNot { it.uri == latest }
+        older.drop(if (latest == null) keep else keep - 1).forEach { it.delete() }
     }
 }

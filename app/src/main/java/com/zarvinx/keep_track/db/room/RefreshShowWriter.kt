@@ -30,7 +30,8 @@ class RefreshShowWriter(
 
     private suspend fun refreshWithRoom(showId: Int, show: Show, episodes: MutableList<Episode>) {
         roomDb.withWriteTransaction {
-            refreshDao.updateShow(show.toRefreshShowUpdate(showId))
+            // The user may have deleted the show while the network request was running.
+            if (refreshDao.updateShow(show.toRefreshShowUpdate(showId)) == 0) return@withWriteTransaction
 
             val seasonPairMap = MultiKeyMap<Any, Episode>()
             val seen = HashSet<String>()

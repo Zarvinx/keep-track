@@ -10,7 +10,7 @@ This document is for contributors changing data flow, background work, or state 
 - Persistence: Room over legacy SQLite tables (`AppDatabase`, DAOs, writers)
 - Metadata source: TMDB via `tvdb/Client`
 - Background execution: Coroutine-based `AsyncTask` wrapper + task callables
-- Platform scheduling: `AlarmManager`, `BroadcastReceiver`, legacy `IntentService`
+- Platform scheduling: WorkManager with unique periodic jobs
 
 ## System Context
 Keep Track is a single-process Android app that stores a local show/episode library and syncs metadata from TMDB.
@@ -27,17 +27,17 @@ flowchart LR
     UI --> WR["Writers/Tasks"]
     WR --> DB["Room (AppDatabase + DAOs)"]
     WR --> TMDB["TMDB Client"]
-    SCH["AlarmManager + Receivers"] --> WR
+    SCH["WorkManager"] --> WR
 ```
 
 ## Module/Package Map
 - `ui/`: screen composables and ViewModels; transforms DAO rows into UI state.
 - `navigation/`: serializable screen keys, back stack operations and per-entry ViewModel scopes.
 - `db/room/`: entities, DAO query/update contracts, and writer abstractions for transactional mutations.
-- `services/`: background tasks and service entrypoints (`RefreshAllShowsTask`, `BackupTask`, etc.).
+- `services/`: background tasks (`RefreshAllShowsTask`, `BackupTask`, etc.).
 - `tvdb/`: TMDB client/parsers and model objects (`Show`, `Episode`).
 - `di/`: Hilt providers for Room and shared preferences.
-- Core helpers: `RefreshShowUtil`, `AutoRefreshHelper`, `AutoBackupHelper`, `FileUtilities`, `Preferences`, `BackupRestoreCoordinator`.
+- Core helpers: `RefreshShowUtil`, `LibrarySchedule`, `RefreshWorker`, `BackupWorker`, `FileUtilities`, `Preferences`, `BackupRestoreCoordinator`.
 
 ## Runtime Data Flow
 Primary read path:
@@ -56,8 +56,9 @@ Primary write path:
 - Optional callbacks (`onSuccess`, `onError`) are marshaled to `Dispatchers.Main`.
 - Long-running/bulk operations post user-visible status through toasts and notifications.
 - Scheduled operations:
-  - `AutoRefreshHelper` schedules refresh alarms and gates execution by network + backup confirmation.
-  - `AutoBackupHelper` schedules periodic backup with retention cleanup.
+  - `LibrarySchedule` keeps unique periodic work across launches and updates it when preferences change.
+  - `RefreshWorker` respects the unmetered network preference. Incomplete season responses skip reconciliation for that show.
+  - `BackupWorker` requires a selected folder. Retention runs after a successful write and only prunes Keep Track backup filenames.
 
 ## Flow Diagram 1: Add Show
 ```mermaid
@@ -126,8 +127,6 @@ sequenceDiagram
 - Add new destinations as serializable `AppDestination` keys with matching `AppNavGraph` entries.
 
 ## Known Constraints / Technical Debt
-- `AutoRefreshHelper.Service` and `RefreshShowService` still rely on deprecated `IntentService`.
-- Connectivity checks in `AutoRefreshHelper` use deprecated network APIs.
 - Some utility method names are legacy snake_case (`FileUtilities`) and could be normalized in a future refactor.
 - Room 3 uses Android SQLite with the existing `keep_track.db` filename and schema 15. Keep the 14 → 15 migration and avoid destructive fallback.
 - Local tests copy fixed snapshots from `app/src/test/resources/databases` before opening them. The v14 file was built from the exported schema. The v15 file was written by Room 2.8.5. Keep these originals when changing Room versions.

@@ -1,0 +1,6 @@
+- Fixed automatic refresh and moved scheduled refreshes and backups to WorkManager.
+- Backups now include season names. Older backups still work.
+- Keep Track skips a show if a season fails to load during refresh, so existing episodes stay in your library.
+- Improved navigation and fixed bottom bar spacing with Android's navigation buttons.
+
+Requires Android 7.0 or newer.

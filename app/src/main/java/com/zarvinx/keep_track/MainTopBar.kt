@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -56,16 +57,15 @@ fun MainTopBar(
             ) {
                 Icon(Icons.Default.Search, contentDescription = null, tint = colors.onSurfaceVariant)
                 BasicTextField(
-                    value = state.searchQuery,
-                    onValueChange = state::updateSearch,
+                    state = state.search,
                     modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                     cursorBrush = SolidColor(colors.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                    decorationBox = { innerTextField ->
-                        if (state.searchQuery.isEmpty()) {
+                    onKeyboardAction = { keyboardController?.hide() },
+                    decorator = { innerTextField ->
+                        if (state.search.text.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.menu_search_library_hint),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -75,8 +75,8 @@ fun MainTopBar(
                         innerTextField()
                     }
                 )
-                if (state.searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { state.updateSearch("") }) {
+                if (state.search.text.isNotEmpty()) {
+                    IconButton(onClick = { state.search.clearText() }) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.menu_close_search))
                     }
                 }

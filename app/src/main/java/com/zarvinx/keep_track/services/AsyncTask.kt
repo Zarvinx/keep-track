@@ -34,6 +34,8 @@ class AsyncTask {
                         onSuccess(result)
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Background task failed: ${callable.javaClass.simpleName}", e)
                 if (onError != null) {

@@ -24,6 +24,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
@@ -34,7 +35,10 @@ import dagger.hilt.android.HiltAndroidApp
 import okio.Path.Companion.toOkioPath
 
 @HiltAndroidApp
-class KeepTrackApplication : Application(), SingletonImageLoader.Factory {
+class KeepTrackApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
+
     
     var tmdbClient: Tmdb? = null
         private set
@@ -49,8 +53,8 @@ class KeepTrackApplication : Application(), SingletonImageLoader.Factory {
             Log.d(TAG, "Error initialising TmdbClient", e)
         }
 
-        AutoBackupHelper.getInstance(applicationContext).rescheduleAlarm()
         createNotificationChannel()
+        LibrarySchedule.start(this)
     }
 
     override fun newImageLoader(context: Context): ImageLoader {

@@ -21,6 +21,7 @@ package com.zarvinx.keep_track.ui
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,7 +54,7 @@ fun ShowDetailScreen(
         viewModel.uiEvents.collect { event ->
             when (event) {
                 is ShowUiEvent.Error -> {
-                    Toast.makeText(context, context.getString(event.messageResId), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, event.messageResId, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -77,7 +78,7 @@ fun ShowDetailScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.content_desc_back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.content_desc_back))
                     }
                 },
                 actions = {
@@ -144,7 +145,7 @@ fun ShowDetailScreen(
                                 viewModel.markShowWatched(false)
                             }
                         )
-                        Divider()
+                        HorizontalDivider()
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.menu_delete_show)) },
                             onClick = {
@@ -183,7 +184,7 @@ fun ShowDetailScreen(
             }
             
             // Tabs
-            TabRow(selectedTabIndex = selectedTab) {
+            SecondaryTabRow(selectedTabIndex = selectedTab) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },

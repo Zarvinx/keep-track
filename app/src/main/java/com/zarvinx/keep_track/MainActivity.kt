@@ -18,7 +18,6 @@
 
 package com.zarvinx.keep_track
 
-import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Toast
@@ -46,7 +45,7 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -104,18 +103,8 @@ import dev.chrisbanes.haze.rememberHazeState
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
-    companion object {
-        private var context: Context? = null
-
-        @JvmStatic
-        fun getAppContext(): Context? = context
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        context = applicationContext
-        AutoRefreshHelper.getInstance(applicationContext).rescheduleAlarm()
 
         // Hide the default action bar to prevent double title bars
         supportActionBar?.hide()
@@ -129,17 +118,14 @@ class MainActivity : AppCompatActivity() {
 }
 
 fun refreshAllShows() {
+    val context = KeepTrackApplication.instance
     AsyncTask().executeAsync(
         RefreshAllShowsTask(),
         onError = {
-            MainActivity.getAppContext()?.let { context ->
-                Toast.makeText(context, context.getString(R.string.refresh_all_error_message), Toast.LENGTH_LONG).show()
-            }
+            Toast.makeText(context, R.string.refresh_all_error_message, Toast.LENGTH_LONG).show()
         }
     )
-    MainActivity.getAppContext()?.let { context ->
-        Toast.makeText(context, context.getString(R.string.refreshing_all_shows_background), Toast.LENGTH_LONG).show()
-    }
+    Toast.makeText(context, R.string.refreshing_all_shows_background, Toast.LENGTH_LONG).show()
 }
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
@@ -273,7 +259,7 @@ fun MainScreen(
                         ShowsViewModel.SHOWS_FILTER_STARRED -> Icons.Default.Star
                         ShowsViewModel.SHOWS_FILTER_ARCHIVED -> Icons.Default.Archive
                         ShowsViewModel.SHOWS_FILTER_UPCOMING -> Icons.Default.DateRange
-                        else -> Icons.Default.List
+                        else -> Icons.AutoMirrored.Filled.List
                     }
                     Icon(icon, contentDescription = null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(

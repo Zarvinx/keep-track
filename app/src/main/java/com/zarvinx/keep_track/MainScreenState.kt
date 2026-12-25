@@ -1,5 +1,9 @@
 package com.zarvinx.keep_track
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,16 +15,9 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import com.zarvinx.keep_track.ui.ShowsViewModel
 
 @Stable
-class MainScreenState(
-    private val onSearchQueryChanged: (String) -> Unit
-) {
+class MainScreenState {
     var isSearching by mutableStateOf(false)
-    var searchQuery by mutableStateOf("")
-
-    fun updateSearch(query: String) {
-        searchQuery = query
-        onSearchQueryChanged(query)
-    }
+    val search = TextFieldState()
 
     fun startSearch() {
         isSearching = true
@@ -29,14 +26,16 @@ class MainScreenState(
     @OptIn(ExperimentalComposeUiApi::class)
     fun closeSearch(keyboardController: SoftwareKeyboardController?) {
         isSearching = false
-        updateSearch("")
+        search.clearText()
         keyboardController?.hide()
     }
 }
 
 @Composable
 fun rememberMainScreenState(viewModel: ShowsViewModel): MainScreenState {
-    return remember(viewModel) {
-        MainScreenState(onSearchQueryChanged = viewModel::setSearchQuery)
+    val state = remember(viewModel) { MainScreenState() }
+    LaunchedEffect(state) {
+        snapshotFlow { state.search.text.toString() }.collect(viewModel::setSearchQuery)
     }
+    return state
 }

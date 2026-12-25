@@ -140,6 +140,17 @@ class LibraryDatabaseTest {
     }
 
     @Test
+    fun lateRefreshCannotRecreateRowsForADeletedShow() = runBlocking(Dispatchers.IO) {
+        seed()
+        val id = checkNotNull(shows().getValue(41).id)
+        mutations.deleteShow(id)
+        RefreshShowWriter(context).refreshShow(id, series(), mutableListOf(episode(1)))
+        assertEquals(setOf(42), shows().keys)
+        assertEquals(setOf(301), episodes().keys)
+        assertTrue(db.backupDao().getAllSeasons().none { it.showId == id })
+    }
+
+    @Test
     fun failedRefreshRollsBackMetadataAndEpisodeChanges() = runBlocking(Dispatchers.IO) {
         seed()
         val beforeShows = shows()

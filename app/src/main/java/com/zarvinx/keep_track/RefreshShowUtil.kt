@@ -47,7 +47,7 @@ object RefreshShowUtil {
             val tmdbClient = Client()
             val preferences = Preferences.getSharedPreferences()
 
-            val showLanguage = preferences?.getString("pref_language", "en") ?: "en"
+            val showLanguage = preferences.getString("pref_language", "en") ?: "en"
             val showIds = getShowIds(showId)
             val show = tmdbClient.getShow(showIds, showLanguage)
 
@@ -57,7 +57,7 @@ object RefreshShowUtil {
             }
 
             val episodes = show.episodes
-            if (episodes == null) {
+            if (episodes.isNullOrEmpty()) {
                 Log.w(TAG, "Skipping refresh for showId=$showId because no episode list was returned.")
                 return false
             }
@@ -71,6 +71,8 @@ object RefreshShowUtil {
                 episodes = episodes.toMutableList()
             )
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             if (logFailures) {
                 Log.e(TAG, "Failed to refresh showId=$showId", e)

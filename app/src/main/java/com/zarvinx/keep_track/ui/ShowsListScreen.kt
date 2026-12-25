@@ -371,7 +371,7 @@ fun ShowListItem(
             // Progress bar (glass thin line)
             if (show.totalCount > 0) {
                 LinearProgressIndicator(
-                    progress = progress,
+                    progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.dp),

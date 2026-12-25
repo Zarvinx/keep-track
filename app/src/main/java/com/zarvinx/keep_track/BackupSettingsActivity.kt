@@ -11,7 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -90,13 +93,12 @@ fun BackupSettingsScreen(
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
-    val frequencyLabels = remember {
-        mapOf(
-            AutoBackupHelper.PERIOD_DAILY to context.getString(R.string.pref_auto_backup_frequency_daily),
-            AutoBackupHelper.PERIOD_WEEKLY to context.getString(R.string.pref_auto_backup_frequency_weekly),
-            AutoBackupHelper.PERIOD_MONTHLY to context.getString(R.string.pref_auto_backup_frequency_monthly)
-        )
-    }
+    val scope = rememberCoroutineScope()
+    val frequencyLabels = mapOf(
+        AutoBackupHelper.PERIOD_DAILY to stringResource(R.string.pref_auto_backup_frequency_daily),
+        AutoBackupHelper.PERIOD_WEEKLY to stringResource(R.string.pref_auto_backup_frequency_weekly),
+        AutoBackupHelper.PERIOD_MONTHLY to stringResource(R.string.pref_auto_backup_frequency_monthly)
+    )
 
     var autoBackupEnabled by remember {
         mutableStateOf(prefs.getBoolean(AutoBackupHelper.KEY_PREF_AUTO_BACKUP_ENABLED, false))
@@ -117,7 +119,7 @@ fun BackupSettingsScreen(
     var showRetentionDialog by remember { mutableStateOf(false) }
 
     val folderSummary = backupDirDisplayName
-        ?: context.getString(R.string.pref_backup_folder_not_set)
+        ?: stringResource(R.string.pref_backup_folder_not_set)
 
     Scaffold(
         topBar = {
@@ -125,7 +127,7 @@ fun BackupSettingsScreen(
                 title = { Text(stringResource(R.string.pref_backup_restore_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 }
             )
@@ -162,7 +164,6 @@ fun BackupSettingsScreen(
                 onCheckedChange = {
                     autoBackupEnabled = it
                     prefs.edit().putBoolean(AutoBackupHelper.KEY_PREF_AUTO_BACKUP_ENABLED, it).apply()
-                    AutoBackupHelper.getInstance(context).rescheduleAlarm()
                 }
             )
             SettingsListItem(
@@ -174,7 +175,7 @@ fun BackupSettingsScreen(
             )
             SettingsListItem(
                 title = stringResource(R.string.pref_auto_backup_retention_title),
-                summary = context.getString(R.string.pref_auto_backup_retention_summary, backupRetention),
+                summary = stringResource(R.string.pref_auto_backup_retention_summary, backupRetention),
                 onClick = { showRetentionDialog = true }
             )
         }
@@ -192,7 +193,6 @@ fun BackupSettingsScreen(
             onSelect = {
                 autoBackupFrequency = it
                 prefs.edit().putString(AutoBackupHelper.KEY_PREF_AUTO_BACKUP_PERIOD, it).apply()
-                AutoBackupHelper.getInstance(context).rescheduleAlarm()
             },
             onDismiss = { showFrequencyDialog = false }
         )
@@ -220,7 +220,13 @@ fun BackupSettingsScreen(
                         val retention = retentionInput.toIntOrNull()?.coerceIn(1, 100) ?: backupRetention
                         backupRetention = retention
                         prefs.edit().putInt(AutoBackupHelper.KEY_PREF_AUTO_BACKUP_RETENTION, retention).apply()
-                        AutoBackupHelper.getInstance(context).pruneBackupsNow()
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                FileUtilities.prune_old_backups(context, retention)
+                            } catch (e: SecurityException) {
+                                android.util.Log.w("BackupSettings", "Backup folder access revoked", e)
+                            }
+                        }
                         showRetentionDialog = false
                     }
                 ) {

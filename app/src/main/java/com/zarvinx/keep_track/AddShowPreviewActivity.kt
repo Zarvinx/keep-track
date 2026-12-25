@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +48,7 @@ fun AddShowPreviewScaffold(
     onAddShow: () -> Unit
 ) {
     val context = LocalContext.current
+    val errorMessage = stringResource(R.string.error_adding_show, previewArgs.name)
 
     Scaffold(
         topBar = {
@@ -55,7 +56,7 @@ fun AddShowPreviewScaffold(
                 title = { Text(previewArgs.name) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.content_desc_back))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.content_desc_back))
                     }
                 },
                 actions = {
@@ -65,7 +66,7 @@ fun AddShowPreviewScaffold(
                             onError = {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.error_adding_show, previewArgs.name),
+                                    errorMessage,
                                     Toast.LENGTH_LONG
                                 ).show()
                             }

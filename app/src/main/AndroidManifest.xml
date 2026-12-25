@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest
+    xmlns:tools="http://schemas.android.com/tools"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -27,30 +28,16 @@
       </intent-filter>
     </activity>
 
-    <service
-        android:name=".AutoRefreshHelper$Service" >
-    </service>
-
-    <receiver
-        android:name=".AutoRefreshHelper$BootReceiver"
-        android:exported="true">
-      <intent-filter>
-        <action android:name="android.intent.action.BOOT_COMPLETED" />
-      </intent-filter>
-    </receiver>
-
-    <receiver
-        android:name=".AutoRefreshHelper$NetworkStateReceiver"
-        android:exported="true"
-        android:enabled="false">
-      <intent-filter>
-        <action android:name="android.net.conn.CONNECTIVITY_CHANGE"/>
-      </intent-filter>
-    </receiver>
-
-    <receiver
-        android:name=".AutoBackupHelper$Receiver"
-        android:exported="false" />
+    <!-- WorkManager uses KeepTrackApplication's Configuration.Provider. -->
+    <provider
+        android:name="androidx.startup.InitializationProvider"
+        android:authorities="${applicationId}.androidx-startup"
+        android:exported="false"
+        tools:node="merge">
+      <meta-data
+          android:name="androidx.work.WorkManagerInitializer"
+          tools:node="remove" />
+    </provider>
 
   </application>
 </manifest>

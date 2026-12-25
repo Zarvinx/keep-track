@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import java.io.IOException
 import com.zarvinx.keep_track.KeepTrackApplication
 import com.zarvinx.keep_track.R
 import com.zarvinx.keep_track.db.room.ShowLibraryWriter
@@ -31,7 +32,8 @@ class AddShowTask(
 
         if (showCheck == null || !showLibraryWriter.isAlreadyAdded(showCheck)) {
             showMessage(context.getString(R.string.adding_show, showName))
-            val show = tmdbClient.getShow(tmdbId, showLanguage, true) ?: return null
+            val show = tmdbClient.getShow(tmdbId, showLanguage, true)
+                ?: throw IOException("Could not load show and episodes")
             val added = showLibraryWriter.addShowIfMissing(show)
             if (added) {
                 showMessage(context.getString(R.string.show_added, showName))

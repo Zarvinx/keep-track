@@ -55,8 +55,6 @@ object Preferences {
     /**
      * Returns default shared preferences for the current app context.
      */
-    fun getSharedPreferences(): SharedPreferences? {
-        val context = MainActivity.getAppContext()
-        return context?.let { PreferenceManager.getDefaultSharedPreferences(it) }
-    }
+    fun getSharedPreferences(): SharedPreferences =
+        PreferenceManager.getDefaultSharedPreferences(KeepTrackApplication.instance)
 }

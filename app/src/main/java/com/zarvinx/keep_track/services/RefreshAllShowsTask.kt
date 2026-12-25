@@ -1,6 +1,8 @@
 package com.zarvinx.keep_track.services
 
 import android.content.Context
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -14,11 +16,11 @@ import com.zarvinx.keep_track.db.room.AppDatabase
  *
  * Progress and final summary are reported through notifications.
  */
-class RefreshAllShowsTask : BackgroundTask<Void?> {
+class RefreshAllShowsTask : BackgroundTask<Boolean> {
     /**
      * Runs a full-library refresh and posts a success ratio summary (X/Y).
      */
-    override suspend fun call(): Void? {
+    override suspend fun call(): Boolean {
         val context: Context = KeepTrackApplication.instance.applicationContext
         val shows = AppDatabase.getInstance(context).appReadDao().getAllShowsForRefresh()
         val total = shows.size
@@ -35,7 +37,7 @@ class RefreshAllShowsTask : BackgroundTask<Void?> {
                 .setContentText(context.getString(R.string.refresh_complete_none))
                 .setProgress(0, 0, false)
             postNotification(notificationManager, notificationBuilder)
-            return null
+            return true
         }
 
         var current = 0
@@ -44,6 +46,7 @@ class RefreshAllShowsTask : BackgroundTask<Void?> {
         postNotification(notificationManager, notificationBuilder)
 
         for (show in shows) {
+            currentCoroutineContext().ensureActive()
             val showId = show.id
             val showName = show.name
             notificationBuilder.setContentText(showName)
@@ -75,7 +78,7 @@ class RefreshAllShowsTask : BackgroundTask<Void?> {
             .setProgress(0, 0, false)
         postNotification(notificationManager, notificationBuilder)
 
-        return null
+        return failureCount == 0
     }
 
     private fun postNotification(
