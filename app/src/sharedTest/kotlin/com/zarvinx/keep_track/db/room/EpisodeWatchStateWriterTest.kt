@@ -2,6 +2,8 @@ package com.zarvinx.keep_track.db.room
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -25,7 +27,7 @@ class EpisodeWatchStateWriterTest {
     }
 
     @Test
-    fun setSeasonWatched_marksOnlyAlreadyAiredEpisodes() {
+    fun setSeasonWatched_marksOnlyAlreadyAiredEpisodes() = runBlocking(Dispatchers.IO) {
         val db = AppDatabase.getInstance(context)
         val sqlDb = db.openHelper.writableDatabase
 
@@ -36,22 +38,20 @@ class EpisodeWatchStateWriterTest {
 
         sqlDb.execSQL(
             "INSERT INTO shows (_id, tmdb_id, name, language, starred, archived) VALUES (?, ?, ?, ?, ?, ?)",
-            arrayOf(showId, 1001, "Test Show", "en", 0, 0)
+            arrayOf<Any>(showId, 1001, "Test Show", "en", 0, 0)
         )
 
         sqlDb.execSQL(
             "INSERT INTO episodes (_id, show_id, name, season_number, episode_number, first_aired, watched) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            arrayOf(2001, showId, "Aired episode", 1, 1, airedEpisodeTime, 0)
+            arrayOf<Any>(2001, showId, "Aired episode", 1, 1, airedEpisodeTime, 0)
         )
         sqlDb.execSQL(
             "INSERT INTO episodes (_id, show_id, name, season_number, episode_number, first_aired, watched) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            arrayOf(2002, showId, "Future episode", 1, 2, futureEpisodeTime, 0)
+            arrayOf<Any>(2002, showId, "Future episode", 1, 2, futureEpisodeTime, 0)
         )
 
         val writer = EpisodeWatchStateWriter(context)
-        kotlinx.coroutines.runBlocking {
-            writer.setSeasonWatched(showId = showId, seasonNumber = 1, watched = true)
-        }
+        writer.setSeasonWatched(showId = showId, seasonNumber = 1, watched = true)
 
         val episodes = db.appReadDao().getEpisodesForSeason(showId, 1)
         val watchedByEpisodeNumber = episodes.associate { it.episodeNumber to (it.watched ?: 0) }

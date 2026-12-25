@@ -44,7 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.zarvinx.keep_track.db.room.AppDatabase
 import com.zarvinx.keep_track.ui.EpisodesListScreen
 import com.zarvinx.keep_track.ui.EpisodesViewModel

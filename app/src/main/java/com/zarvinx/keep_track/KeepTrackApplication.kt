@@ -21,18 +21,20 @@ package com.zarvinx.keep_track
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
 import android.os.Build
 import android.util.Log
-import coil.ImageLoader
-import coil.ImageLoaderFactory
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
-import coil.request.CachePolicy
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.request.crossfade
 import com.uwetrottmann.tmdb2.Tmdb
 import dagger.hilt.android.HiltAndroidApp
+import okio.Path.Companion.toOkioPath
 
 @HiltAndroidApp
-class KeepTrackApplication : Application(), ImageLoaderFactory {
+class KeepTrackApplication : Application(), SingletonImageLoader.Factory {
     
     var tmdbClient: Tmdb? = null
         private set
@@ -51,24 +53,20 @@ class KeepTrackApplication : Application(), ImageLoaderFactory {
         createNotificationChannel()
     }
 
-    override fun newImageLoader(): ImageLoader {
-        return ImageLoader.Builder(this)
+    override fun newImageLoader(context: Context): ImageLoader {
+        return ImageLoader.Builder(context)
             .memoryCache {
-                MemoryCache.Builder(this)
-                    .maxSizePercent(0.20)
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.20)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(cacheDir.resolve("image_cache"))
+                    .directory(context.cacheDir.resolve("image_cache").toOkioPath())
                     .maxSizePercent(0.02) // Use 2% of disk space
                     .build()
             }
-            .memoryCachePolicy(CachePolicy.ENABLED)
-            .diskCachePolicy(CachePolicy.ENABLED)
-            .networkCachePolicy(CachePolicy.ENABLED)
             .crossfade(true) // Smooth fade-in for images
-            .respectCacheHeaders(false) // Don't rely on server cache headers
             .build()
     }
 

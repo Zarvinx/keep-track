@@ -47,7 +47,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.zarvinx.keep_track.ui.AddShowPreviewArgs
 import com.zarvinx.keep_track.ui.AddShowSearchScreen
 import com.zarvinx.keep_track.ui.AddShowSearchViewModel

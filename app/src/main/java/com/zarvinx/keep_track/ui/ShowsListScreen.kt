@@ -19,10 +19,12 @@
 package com.zarvinx.keep_track.ui
 
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,8 +64,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import coil3.compose.AsyncImage
 import com.zarvinx.keep_track.R
 import com.zarvinx.keep_track.ui.theme.AppShadows
 
@@ -281,7 +283,7 @@ fun ShowListItem(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .clip(glassPillShape)
-                        .hazeEffect(state = cardHazeState, style = HazeMaterials.thin(containerColor = Color(0xFF0D0817)))
+                        .thinBackdrop(cardHazeState, Color(0xFF0D0817))
                         .border(0.5.dp, Color.White.copy(alpha = 0.35f), glassPillShape)
                 ) {
                     Row(
@@ -384,7 +386,7 @@ fun ShowListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .hazeEffect(state = hazeState, style = HazeMaterials.thin())
+                        .thinBackdrop(hazeState)
                         .drawBehind {
                             drawLine(
                                 color = glassBarSeparator,
@@ -440,7 +442,7 @@ fun ShowListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .hazeEffect(state = hazeState, style = HazeMaterials.thin())
+                        .thinBackdrop(hazeState)
                         .drawBehind {
                             drawLine(
                                 color = glassBarSeparator,
@@ -503,4 +505,21 @@ private fun calculateEpisodeStatus(show: Show): EpisodeStatus? {
             EpisodeStatus(unit = EpisodeTimeUnit.MONTHS, amount = months)
         }
     }
+}
+
+// Match the thin Material preset from Haze 1.x.
+@Composable
+private fun Modifier.thinBackdrop(
+    state: HazeState,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+): Modifier {
+    val style = remember(containerColor) {
+        val tintAlpha = if (containerColor.luminance() >= 0.5f) 0.6f else 0.65f
+        HazeBlurStyle {
+            backgroundColor(containerColor)
+            blurRadius(24.dp)
+            colorEffects(listOf(HazeColorEffect.tint(containerColor.copy(alpha = tintAlpha))))
+        }
+    }
+    return hazeBlur(input = HazeInput.Sources(state), style = style)
 }

@@ -3,7 +3,7 @@ package com.zarvinx.keep_track
 import android.content.Context
 import android.util.Log
 import androidx.preference.PreferenceManager
-import coil.imageLoader
+import coil3.imageLoader
 import com.zarvinx.keep_track.db.room.AppDatabase
 import com.zarvinx.keep_track.db.room.EpisodeEntity
 import com.zarvinx.keep_track.db.room.ShowEntity
