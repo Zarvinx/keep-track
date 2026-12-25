@@ -5,7 +5,7 @@ This document is for contributors changing data flow, background work, or state 
 
 ## Tech Stack Snapshot
 - UI: Jetpack Compose + Material 3
-- Navigation: Navigation Compose (`AppNavGraph`, `AppDestination`)
+- Navigation: Navigation 3 (`NavDisplay` and a saved `NavBackStack<AppDestination>`)
 - Dependency Injection: Hilt (`AppModule`)
 - Persistence: Room over legacy SQLite tables (`AppDatabase`, DAOs, writers)
 - Metadata source: TMDB via `tvdb/Client`
@@ -32,7 +32,7 @@ flowchart LR
 
 ## Module/Package Map
 - `ui/`: screen composables and ViewModels; transforms DAO rows into UI state.
-- `navigation/`: typed route contracts and custom nav arg encoding/decoding.
+- `navigation/`: serializable screen keys, back stack operations and per-entry ViewModel scopes.
 - `db/room/`: entities, DAO query/update contracts, and writer abstractions for transactional mutations.
 - `services/`: background tasks and service entrypoints (`RefreshAllShowsTask`, `BackupTask`, etc.).
 - `tvdb/`: TMDB client/parsers and model objects (`Show`, `Episode`).
@@ -123,7 +123,7 @@ sequenceDiagram
 - Add sorting/filtering behavior in `ShowsViewModel` with new DAO projections in `AppReadDao`.
 - Add new sync tasks by implementing `BackgroundTask` in `services/` and wiring through `AsyncTask`.
 - Add provider/source integrations by extending `RefreshShowUtil` and writer reconciliation boundaries.
-- Add new destinations through `AppDestination`, route builders, and `AppNavGraph` entries.
+- Add new destinations as serializable `AppDestination` keys with matching `AppNavGraph` entries.
 
 ## Known Constraints / Technical Debt
 - `AutoRefreshHelper.Service` and `RefreshShowService` still rely on deprecated `IntentService`.

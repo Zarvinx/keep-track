@@ -32,7 +32,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -44,17 +43,11 @@ import com.zarvinx.keep_track.ui.AddShowPreviewScreen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddShowPreviewScaffold(
-    previewArgs: AddShowPreviewArgs?,
+    previewArgs: AddShowPreviewArgs,
     onNavigateBack: () -> Unit,
     onAddShow: () -> Unit
 ) {
     val context = LocalContext.current
-    if (previewArgs == null) {
-        LaunchedEffect(Unit) {
-            onNavigateBack()
-        }
-        return
-    }
 
     Scaffold(
         topBar = {

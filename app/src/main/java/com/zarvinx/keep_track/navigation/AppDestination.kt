@@ -1,69 +1,32 @@
 package com.zarvinx.keep_track.navigation
 
-import android.net.Uri
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import com.zarvinx.keep_track.ui.AddShowPreviewArgs
+import kotlinx.serialization.Serializable
 
-/**
- * Typed navigation destination contract for top-level app routes.
- */
-sealed class AppDestination(val route: String) {
-    data object Main : AppDestination("main")
-    data object Settings : AppDestination("settings")
-    data object About : AppDestination("about")
-    data object BackupSettings : AppDestination("backupSettings")
+@Serializable
+sealed interface AppDestination : NavKey {
+    @Serializable data object Main : AppDestination
+    @Serializable data object Settings : AppDestination
+    @Serializable data object About : AppDestination
+    @Serializable data object BackupSettings : AppDestination
+    @Serializable data class Show(val showId: Int) : AppDestination
+    @Serializable data class Season(val showId: Int, val seasonNumber: Int) : AppDestination
+    @Serializable data class Episode(val showId: Int, val seasonNumber: Int, val episodeId: Int) : AppDestination
+    @Serializable data class AddShowSearch(val query: String = "") : AppDestination
+    @Serializable data class AddShowPreview(val args: AddShowPreviewArgs) : AppDestination
+}
 
-    data object Show : AppDestination("show/{showId}") {
-        const val ARG_SHOW_ID = "showId"
+// Ignore repeated taps while the previous screen is fading out.
+internal fun NavBackStack<AppDestination>.push(destination: AppDestination) {
+    if (last() != destination) add(destination)
+}
 
-        /**
-         * Builds concrete route for a show details screen.
-         */
-        fun createRoute(showId: Int): String = "show/$showId"
-    }
+internal fun NavBackStack<AppDestination>.pop() {
+    if (size > 1) removeAt(lastIndex)
+}
 
-    data object Season : AppDestination("season/{showId}/{seasonNumber}") {
-        const val ARG_SHOW_ID = "showId"
-        const val ARG_SEASON_NUMBER = "seasonNumber"
-
-        /**
-         * Builds concrete route for a season episode list.
-         */
-        fun createRoute(showId: Int, seasonNumber: Int): String =
-            "season/$showId/$seasonNumber"
-    }
-
-    data object Episode : AppDestination("episode/{showId}/{seasonNumber}/{initialEpisodeId}") {
-        const val ARG_SHOW_ID = "showId"
-        const val ARG_SEASON_NUMBER = "seasonNumber"
-        const val ARG_INITIAL_EPISODE_ID = "initialEpisodeId"
-
-        /**
-         * Builds concrete route for episode pager screen.
-         */
-        fun createRoute(showId: Int, seasonNumber: Int, initialEpisodeId: Int): String =
-            "episode/$showId/$seasonNumber/$initialEpisodeId"
-    }
-
-    data object AddShowSearch : AppDestination("addShowSearch?query={query}") {
-        const val ARG_QUERY = "query"
-
-        /**
-         * Builds add-show search route with optional prefilled query.
-         */
-        fun createRoute(query: String?): String {
-            if (query.isNullOrBlank()) return "addShowSearch"
-            return "addShowSearch?query=${Uri.encode(query)}"
-        }
-    }
-
-    data object AddShowPreview : AppDestination("addShowPreview/{previewArgs}") {
-        const val ARG_PREVIEW_ARGS = "previewArgs"
-
-        /**
-         * Builds preview route using encoded preview arguments payload.
-         */
-        fun createRoute(previewArgs: AddShowPreviewArgs): String {
-            return "addShowPreview/${encodePreviewArgs(previewArgs)}"
-        }
-    }
+internal fun NavBackStack<AppDestination>.returnToLibrary() {
+    while (size > 1) removeAt(lastIndex)
 }
