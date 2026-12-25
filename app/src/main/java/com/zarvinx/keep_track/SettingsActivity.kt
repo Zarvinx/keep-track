@@ -18,7 +18,6 @@
 
 package com.zarvinx.keep_track
 
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.clickable
@@ -38,7 +37,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,18 +69,6 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.preference.PreferenceManager
-import com.zarvinx.keep_track.settings.AccentColorSelectionDialog
-import com.zarvinx.keep_track.settings.BackgroundGradientSelectionDialog
-import com.zarvinx.keep_track.settings.accentOptionLabel
-import com.zarvinx.keep_track.settings.backgroundGradientLabel
-import com.zarvinx.keep_track.settings.buildAccentColorOptions
-import com.zarvinx.keep_track.settings.buildBackgroundGradientOptions
-import com.zarvinx.keep_track.settings.colorToHex
-import com.zarvinx.keep_track.settings.CustomGradientColorPickerDialog
-import com.zarvinx.keep_track.settings.readInitialAccentColorsMode
-import com.zarvinx.keep_track.settings.readInitialBackgroundGradient
-import com.zarvinx.keep_track.settings.readInitialCustomBackgroundEndHex
-import com.zarvinx.keep_track.settings.readInitialCustomBackgroundStartHex
 import com.zarvinx.keep_track.services.AsyncTask
 import com.zarvinx.keep_track.services.RefreshAllShowsTask
 
@@ -98,6 +93,7 @@ private object SettingsRefreshScheduler {
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onBackupSettings: () -> Unit,
+    onAppearance: () -> Unit,
     onAbout: () -> Unit
 ) {
     val context = LocalContext.current
@@ -112,42 +108,9 @@ fun SettingsScreen(
     var autoRefreshEnabled by remember { mutableStateOf(prefs.getBoolean("pref_auto_refresh_enabled", false)) }
     var autoRefreshPeriod by remember { mutableStateOf(prefs.getString("pref_auto_refresh_period", "168") ?: "168") }
     var autoRefreshWifiOnly by remember { mutableStateOf(prefs.getBoolean("pref_auto_refresh_wifi_only", true)) }
-    var selectedThemeMode by remember {
-        mutableStateOf(
-            prefs.getString(Preferences.KEY_PREF_THEME_MODE, Preferences.THEME_MODE_SYSTEM)
-                ?: Preferences.THEME_MODE_SYSTEM
-        )
-    }
-    var customGradientStartHex by remember { mutableStateOf(readInitialCustomBackgroundStartHex(prefs)) }
-    var customGradientEndHex by remember { mutableStateOf(readInitialCustomBackgroundEndHex(prefs)) }
-    val backgroundOptions = buildBackgroundGradientOptions(customGradientStartHex, customGradientEndHex)
-    var selectedBackgroundGradient by remember {
-        mutableStateOf(
-            readInitialBackgroundGradient(prefs)
-        )
-    }
-    val dynamicColorsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    var selectedAccentColorsMode by remember {
-        mutableStateOf(
-            readInitialAccentColorsMode(prefs, dynamicColorsSupported)
-        )
-    }
-
-    val themeOptions = listOf(
-        stringResource(R.string.pref_theme_system) to Preferences.THEME_MODE_SYSTEM,
-        stringResource(R.string.pref_theme_light) to Preferences.THEME_MODE_LIGHT,
-        stringResource(R.string.pref_theme_dark) to Preferences.THEME_MODE_DARK
-    )
-    val accentColorOptions = buildAccentColorOptions(dynamicColorsSupported, context::getString)
 
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showPeriodDialog by remember { mutableStateOf(false) }
-    var showThemeDialog by remember { mutableStateOf(false) }
-    var showBackgroundGradientDialog by remember { mutableStateOf(false) }
-    var showCustomGradientDialog by remember { mutableStateOf(false) }
-    var customDialogStartHex by remember { mutableStateOf(customGradientStartHex) }
-    var customDialogEndHex by remember { mutableStateOf(customGradientEndHex) }
-    var showAccentColorsDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -155,7 +118,7 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.menu_settings)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.content_desc_back))
                     }
                 }
             )
@@ -166,80 +129,65 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
         ) {
-            SettingsCategoryHeader(stringResource(R.string.pref_interface_category))
+            SettingsGroup(stringResource(R.string.pref_interface_category)) {
+                SettingsListItem(
+                    title = stringResource(R.string.pref_language_title),
+                    summary = selectedLanguage.labelFor(languageEntries, languageValues),
+                    onClick = { showLanguageDialog = true }
+                )
 
-            SettingsListItem(
-                title = stringResource(R.string.pref_language_title),
-                summary = selectedLanguage.labelFor(languageEntries, languageValues),
-                onClick = { showLanguageDialog = true }
-            )
+                SettingsListItem(
+                    title = stringResource(R.string.appearance),
+                    summary = stringResource(R.string.appearance_summary),
+                    onClick = onAppearance
+                )
+            }
 
-            SettingsListItem(
-                title = stringResource(R.string.pref_theme_title),
-                summary = selectedThemeMode.labelForPairs(themeOptions),
-                onClick = { showThemeDialog = true }
-            )
+            SettingsGroup(stringResource(R.string.pref_auto_refresh_category)) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.pref_auto_refresh_enabled_title),
+                    summary = null,
+                    checked = autoRefreshEnabled,
+                    onCheckedChange = {
+                        autoRefreshEnabled = it
+                        prefs.edit().putBoolean("pref_auto_refresh_enabled", it).apply()
+                    }
+                )
 
-            SettingsListItem(
-                title = stringResource(R.string.pref_background_gradient_title),
-                summary = backgroundGradientLabel(selectedBackgroundGradient, backgroundOptions),
-                onClick = { showBackgroundGradientDialog = true }
-            )
+                SettingsListItem(
+                    title = stringResource(R.string.pref_auto_refresh_period_title),
+                    summary = autoRefreshPeriod.labelFor(periodEntries, periodValues),
+                    enabled = autoRefreshEnabled,
+                    onClick = { showPeriodDialog = true }
+                )
 
-            SettingsListItem(
-                title = stringResource(R.string.pref_accent_colors_title),
-                summary = accentOptionLabel(selectedAccentColorsMode, accentColorOptions),
-                onClick = { showAccentColorsDialog = true }
-            )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.pref_auto_refresh_wifi_only_title),
+                    summary = null,
+                    checked = autoRefreshWifiOnly,
+                    enabled = autoRefreshEnabled,
+                    onCheckedChange = {
+                        autoRefreshWifiOnly = it
+                        prefs.edit().putBoolean("pref_auto_refresh_wifi_only", it).apply()
+                    }
+                )
+            }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            SettingsGroup(stringResource(R.string.pref_data_category)) {
+                SettingsListItem(
+                    title = stringResource(R.string.pref_backup_restore_title),
+                    summary = stringResource(R.string.pref_backup_restore_summary),
+                    onClick = onBackupSettings
+                )
 
-            SettingsCategoryHeader(stringResource(R.string.pref_auto_refresh_category))
-
-            SettingsSwitchItem(
-                title = stringResource(R.string.pref_auto_refresh_enabled_title),
-                summary = null,
-                checked = autoRefreshEnabled,
-                onCheckedChange = {
-                    autoRefreshEnabled = it
-                    prefs.edit().putBoolean("pref_auto_refresh_enabled", it).apply()
-                }
-            )
-
-            SettingsListItem(
-                title = stringResource(R.string.pref_auto_refresh_period_title),
-                summary = autoRefreshPeriod.labelFor(periodEntries, periodValues),
-                enabled = autoRefreshEnabled,
-                onClick = { showPeriodDialog = true }
-            )
-
-            SettingsSwitchItem(
-                title = stringResource(R.string.pref_auto_refresh_wifi_only_title),
-                summary = null,
-                checked = autoRefreshWifiOnly,
-                enabled = autoRefreshEnabled,
-                onCheckedChange = {
-                    autoRefreshWifiOnly = it
-                    prefs.edit().putBoolean("pref_auto_refresh_wifi_only", it).apply()
-                }
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-            SettingsCategoryHeader(stringResource(R.string.pref_data_category))
-            SettingsListItem(
-                title = stringResource(R.string.pref_backup_restore_title),
-                summary = stringResource(R.string.pref_backup_restore_summary),
-                onClick = onBackupSettings
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            SettingsListItem(
-                title = stringResource(R.string.menu_about),
-                summary = stringResource(R.string.about_description),
-                onClick = onAbout
-            )
+                SettingsListItem(
+                    title = stringResource(R.string.menu_about),
+                    summary = stringResource(R.string.about_description),
+                    onClick = onAbout
+                )
+            }
         }
     }
 
@@ -272,83 +220,6 @@ fun SettingsScreen(
             onDismiss = { showPeriodDialog = false }
         )
     }
-
-    if (showThemeDialog) {
-        SelectionDialog(
-            title = stringResource(R.string.pref_theme_title),
-            options = themeOptions,
-            selectedValue = selectedThemeMode,
-            onSelect = {
-                selectedThemeMode = it
-                prefs.edit().putString(Preferences.KEY_PREF_THEME_MODE, it).apply()
-            },
-            onDismiss = { showThemeDialog = false }
-        )
-    }
-
-    if (showBackgroundGradientDialog) {
-        BackgroundGradientSelectionDialog(
-            title = stringResource(R.string.pref_background_gradient_title),
-            options = backgroundOptions,
-            selectedValue = selectedBackgroundGradient,
-            onSelect = {
-                selectedBackgroundGradient = it
-                prefs.edit().putString(Preferences.KEY_PREF_BACKGROUND_GRADIENT, it).apply()
-                showBackgroundGradientDialog = false
-            },
-            onCustomClick = {
-                val current = backgroundOptions.firstOrNull { it.id == selectedBackgroundGradient }
-                    ?: backgroundOptions.first()
-                customDialogStartHex = colorToHex(current.startColor)
-                customDialogEndHex = colorToHex(current.endColor)
-                showCustomGradientDialog = true
-            },
-            onDismiss = { showBackgroundGradientDialog = false }
-        )
-    }
-
-    if (showCustomGradientDialog) {
-        CustomGradientColorPickerDialog(
-            title = stringResource(R.string.pref_background_gradient_custom_title),
-            startColorHex = customDialogStartHex,
-            endColorHex = customDialogEndHex,
-            onSave = { startHex, endHex ->
-                customGradientStartHex = startHex
-                customGradientEndHex = endHex
-                selectedBackgroundGradient = Preferences.BACKGROUND_GRADIENT_CUSTOM
-                prefs.edit()
-                    .putString(Preferences.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_START, startHex)
-                    .putString(Preferences.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_END, endHex)
-                    .putString(
-                        Preferences.KEY_PREF_BACKGROUND_GRADIENT,
-                        Preferences.BACKGROUND_GRADIENT_CUSTOM
-                    )
-                    .apply()
-                showCustomGradientDialog = false
-                showBackgroundGradientDialog = false
-            },
-            onDismiss = { showCustomGradientDialog = false }
-        )
-    }
-
-    if (showAccentColorsDialog) {
-        AccentColorSelectionDialog(
-            title = stringResource(R.string.pref_accent_colors_title),
-            options = accentColorOptions,
-            selectedValue = selectedAccentColorsMode,
-            onSelect = {
-                selectedAccentColorsMode = it
-                prefs.edit()
-                    .putString(Preferences.KEY_PREF_ACCENT_COLORS_MODE, it)
-                    .putBoolean(
-                        Preferences.KEY_PREF_DYNAMIC_COLORS,
-                        it == Preferences.ACCENT_COLORS_DYNAMIC
-                    )
-                    .apply()
-            },
-            onDismiss = { showAccentColorsDialog = false }
-        )
-    }
 }
 
 @Composable
@@ -368,11 +239,12 @@ fun SelectionDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .clip(RoundedCornerShape(14.dp))
+                            .selectable(selectedValue == value, role = Role.RadioButton) {
                                 onSelect(value)
                                 onDismiss()
                             }
-                            .padding(vertical = 12.dp),
+                            .padding(horizontal = 8.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -396,80 +268,84 @@ private fun String.labelFor(entries: Array<String>, values: Array<String>): Stri
     return if (index in entries.indices) entries[index] else entries.firstOrNull() ?: this
 }
 
-private fun String.labelForPairs(options: List<Pair<String, String>>): String {
-    return options.firstOrNull { it.second == this }?.first ?: this
-}
-
 @Composable
-fun SettingsCategoryHeader(text: String) {
+internal fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     Text(
-        text = text,
+        text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        modifier = Modifier.padding(start = 12.dp, top = 14.dp, bottom = 8.dp).semantics { heading() }
     )
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        content()
+    }
 }
 
 @Composable
-fun SettingsListItem(
+private fun SettingsRow(
+    title: String,
+    summary: String?,
+    enabled: Boolean,
+    action: Modifier,
+    trailing: @Composable () -> Unit
+) {
+    Surface(shape = RoundedCornerShape(5.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(action)
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f).alpha(if (enabled) 1f else 0.5f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                if (summary != null) {
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            trailing()
+        }
+    }
+}
+
+@Composable
+internal fun SettingsListItem(
     title: String,
     summary: String,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .alpha(if (enabled) 1f else 0.5f)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Text(
-            text = summary,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    SettingsRow(title, summary, enabled, Modifier.clickable(enabled = enabled, onClick = onClick)) {
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 0.8f else 0.4f)
         )
     }
 }
 
 @Composable
-fun SettingsSwitchItem(
+internal fun SettingsSwitchItem(
     title: String,
     summary: String?,
     checked: Boolean,
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .alpha(if (enabled) 1f else 0.5f),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            if (summary != null) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Switch(
-            checked = checked,
-            enabled = enabled,
-            onCheckedChange = onCheckedChange
-        )
+    val action = Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+    SettingsRow(title, summary, enabled, action) {
+        Switch(checked = checked, enabled = enabled, onCheckedChange = null)
     }
 }

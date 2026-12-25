@@ -1,0 +1,6 @@
+- Preview your theme, background and accent color together in Settings → Appearance. Pick a gradient or solid color and choose whether to adjust custom accents for readability.
+- See your progress by season and when the next season starts.
+- Updated show and episode pages, search, filters and settings.
+- Backup, restore and refresh messages now appear in the app.
+
+Requires Android 7.0 or newer.

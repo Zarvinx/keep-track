@@ -18,9 +18,11 @@
  
 package com.zarvinx.keep_track.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,11 +33,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.zarvinx.keep_track.R
@@ -64,7 +64,9 @@ fun SeasonsListScreen(
         }
     } else {
         LazyColumn(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(seasons, key = { it.seasonNumber }) { season ->
                 SeasonListItem(
@@ -81,98 +83,58 @@ fun SeasonListItem(
     season: Season,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp)
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+    val colors = MaterialTheme.colorScheme
+    val hasAired = season.airedCount > 0
+    val progress = if (hasAired) season.watchedCount.toFloat() / season.airedCount else 0f
+    val summary = buildList {
+        if (hasAired) {
+            add(stringResource(R.string.watched_count, season.watchedCount, season.airedCount))
+        }
+        if (season.upcomingCount > 0) {
+            val label = if (hasAired) R.string.upcoming_count else R.string.upcoming_episodes_count
+            add(stringResource(label, season.upcomingCount))
+        }
+    }.joinToString(" ")
+
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainer
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = season.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-
-            if (season.airedCount > 0) {
-                val countText = if (season.upcomingCount > 0) {
-                    stringResource(R.string.watched_count, season.watchedCount, season.airedCount) +
-                            " " + stringResource(R.string.upcoming_count, season.upcomingCount)
+            Box(modifier = Modifier.size(36.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxSize(),
+                    trackColor = colors.onSurface.copy(alpha = 0.12f),
+                    strokeWidth = 3.dp,
+                    strokeCap = StrokeCap.Round,
+                    gapSize = 0.dp
+                )
+                if (progress >= 1f && season.upcomingCount == 0) {
+                    Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = colors.primary)
+                } else if (season.seasonNumber == 0) {
+                    Icon(Icons.Rounded.Movie, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
                 } else {
-                    stringResource(R.string.watched_count, season.watchedCount, season.airedCount)
+                    Text(
+                        text = season.seasonNumber.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant
+                    )
                 }
-                SeasonProgressBar(
-                    progress = season.watchedCount.toFloat() / season.airedCount.toFloat(),
-                    label = countText,
-                    hasProgress = season.watchedCount > 0
-                )
-            } else if (season.upcomingCount > 0) {
-                SeasonProgressBar(
-                    progress = 0f,
-                    label = stringResource(R.string.upcoming_episodes_count, season.upcomingCount),
-                    hasProgress = false
-                )
             }
-        }
-    }
-}
-
-@Composable
-fun SeasonProgressBar(
-    progress: Float,
-    label: String,
-    hasProgress: Boolean
-) {
-    val fillColor = MaterialTheme.colorScheme.primary
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val clampedProgress = progress.coerceIn(0f, 1f)
-
-    val fillTextColor = if (fillColor.luminance() < 0.5f) Color(0xFFF2F2F2) else Color(0xFF1A1A1A)
-    val trackTextColor = if (trackColor.luminance() < 0.5f) Color(0xFFF2F2F2) else Color(0xFF1A1A1A)
-
-    val textStyle = MaterialTheme.typography.bodySmall
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(20.dp)
-            .clip(RoundedCornerShape(4.dp))
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().fillMaxHeight().background(trackColor))
-        Box(modifier = Modifier.fillMaxWidth(clampedProgress).fillMaxHeight().background(fillColor))
-
-        if (clampedProgress < 1f) {
-            Text(
-                text = label,
-                style = textStyle,
-                color = trackTextColor,
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp)
-            )
-        }
-
-        if (clampedProgress > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(clampedProgress)
-                    .fillMaxHeight()
-                    .clipToBounds()
-            ) {
-                Text(
-                    text = label,
-                    style = textStyle,
-                    color = fillTextColor,
-                    softWrap = false,
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp)
-                )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(season.name, style = MaterialTheme.typography.titleMedium)
+                if (summary.isNotEmpty()) {
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
             }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = colors.onSurfaceVariant)
         }
     }
 }

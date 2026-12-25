@@ -18,10 +18,13 @@
 
 package com.zarvinx.keep_track.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,10 +33,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import com.zarvinx.keep_track.R
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.zarvinx.keep_track.R
 import java.text.DateFormat
 import java.util.Date
 
@@ -62,7 +64,9 @@ fun EpisodesListScreen(
         }
     } else {
         LazyColumn(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items(
                 items = episodes,
@@ -94,24 +98,22 @@ fun EpisodeListItem(
     val isWatchable = episode.firstAired?.let { Date(it * 1000).before(now) || Date(it * 1000) == now } ?: false
     
     val textColor = if (!isWatchable) {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f)
     } else {
         MaterialTheme.colorScheme.onSurface
     }
     
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .heightIn(min = 60.dp)
+                .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
@@ -124,7 +126,7 @@ fun EpisodeListItem(
                     } else {
                         "${episode.episodeNumber} - ${episode.name}"
                     },
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    style = MaterialTheme.typography.titleMedium,
                     color = textColor
                 )
                 
@@ -141,12 +143,21 @@ fun EpisodeListItem(
                 }
             }
             
-            // Watched checkbox — only shown for aired episodes
             if (isWatchable) {
-                Checkbox(
+                val feedback = rememberActionFeedback()
+                IconToggleButton(
                     checked = episode.watched,
-                    onCheckedChange = onWatchedChange
-                )
+                    onCheckedChange = { feedback.perform { onWatchedChange(it) } }
+                ) {
+                    Icon(
+                        modifier = feedback.iconModifier,
+                        imageVector = if (episode.watched) Icons.Rounded.CheckCircle
+                            else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = stringResource(R.string.watched_check_box),
+                        tint = if (episode.watched) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

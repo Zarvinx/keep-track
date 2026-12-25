@@ -42,6 +42,7 @@ data class ShowDetails(
     val name: String,
     val starred: Boolean,
     val archived: Boolean,
+    val bannerPath: String?,
     val posterPath: String?,
     val overview: String?,
     val firstAired: Long?
@@ -74,6 +75,7 @@ class ShowViewModel @Inject constructor(
                         name = it.name,
                         starred = (it.starred ?: 0) > 0,
                         archived = (it.archived ?: 0) > 0,
+                        bannerPath = it.bannerPath,
                         posterPath = it.posterPath,
                         overview = it.overview,
                         firstAired = it.firstAired

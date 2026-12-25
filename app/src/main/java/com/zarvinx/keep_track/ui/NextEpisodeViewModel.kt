@@ -31,16 +31,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-data class NextEpisode(
-    val id: Int,
-    val name: String,
-    val overview: String?,
-    val seasonNumber: Int,
-    val episodeNumber: Int,
-    val firstAired: Long?,
-    val watched: Boolean
-)
-
 @HiltViewModel
 class NextEpisodeViewModel @Inject constructor(
     private val appReadDao: AppReadDao,
@@ -48,8 +38,8 @@ class NextEpisodeViewModel @Inject constructor(
 ) : ViewModel() {
     private var showId: Int? = null
     
-    private val _nextEpisode = MutableStateFlow<NextEpisode?>(null)
-    val nextEpisode: StateFlow<NextEpisode?> = _nextEpisode.asStateFlow()
+    private val _nextEpisode = MutableStateFlow<Episode?>(null)
+    val nextEpisode: StateFlow<Episode?> = _nextEpisode.asStateFlow()
     
     fun initialize(showId: Int) {
         if (this.showId == showId) return
@@ -66,10 +56,10 @@ class NextEpisodeViewModel @Inject constructor(
         }
     }
     
-    private suspend fun loadNextEpisodeFromDatabase(): NextEpisode? {
+    private suspend fun loadNextEpisodeFromDatabase(): Episode? {
         val targetShowId = showId ?: return null
         val row = appReadDao.getNextUnwatchedEpisode(targetShowId) ?: return null
-        return NextEpisode(
+        return Episode(
             id = row.id,
             name = row.name.orEmpty(),
             overview = row.overview,

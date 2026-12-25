@@ -1,6 +1,9 @@
 package com.zarvinx.keep_track.ui.theme
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import com.zarvinx.keep_track.Preferences
 
 data class BackgroundGradientOption(
@@ -9,6 +12,25 @@ data class BackgroundGradientOption(
     val startColor: Color,
     val endColor: Color
 )
+
+internal val BackgroundGradientOption.statusBarTint: Color
+    get() = lerp(startColor, endColor, 0.5f)
+
+// Keep the icons readable even before scrolling brings in the blurred backdrop.
+internal fun BackgroundGradientOption.statusBarProtection(): Color {
+    val darkIcons = contrastingInk(statusBarTint) == Color.Black
+    val backing = if (darkIcons) Color.White else Color.Black
+    for (step in 0..20) {
+        val layer = backing.copy(alpha = step / 20f)
+        val light = layer.compositeOver(startColor).luminance()
+        val contrast = if (darkIcons) (light + 0.05f) / 0.05f else 1.05f / (light + 0.05f)
+        if (contrast >= 4.5f) return layer
+    }
+    return backing
+}
+
+internal fun BackgroundGradientOption.bottomBarColor(surface: Color, dark: Boolean): Color =
+    endColor.copy(alpha = if (dark) 0.06f else 0.14f).compositeOver(surface)
 
 private val defaultCustomStart = Color(0xFFF5F5F5)
 private val defaultCustomEnd = Color(0xFF2A456F)

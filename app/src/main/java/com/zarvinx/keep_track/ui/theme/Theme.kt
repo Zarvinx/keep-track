@@ -1,5 +1,13 @@
 package com.zarvinx.keep_track.ui.theme
 
+import com.zarvinx.keep_track.settings.AccentPreset
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.lerp
+import com.zarvinx.keep_track.settings.readInitialAccentColorsMode
+import com.zarvinx.keep_track.settings.readInitialBackgroundGradient
+import com.zarvinx.keep_track.settings.readInitialCustomBackgroundStartHex
+import com.zarvinx.keep_track.settings.readInitialCustomBackgroundEndHex
+import com.zarvinx.keep_track.settings.parseColorHexOrDefault
 import android.content.SharedPreferences
 import android.graphics.Color as AndroidColor
 import android.os.Build
@@ -44,125 +52,112 @@ fun KeepTrackTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val themeMode = rememberThemeMode()
-    val accentColorsMode = rememberAccentColorsMode()
-    val darkTheme = when (themeMode) {
-        Preferences.THEME_MODE_LIGHT -> false
-        Preferences.THEME_MODE_DARK -> true
-        else -> isSystemInDarkTheme()
-    }
-    val useDynamicColors = accentColorsMode == Preferences.ACCENT_COLORS_DYNAMIC
-
-    val baseScheme = when {
-        useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-    val colorScheme = applyCustomAccentIfSelected(baseScheme, accentColorsMode)
-
-    MaterialTheme(colorScheme = colorScheme) {
-        CompositionLocalProvider(
-            LocalRippleConfiguration provides RippleConfiguration(color = colorScheme.primary)
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun rememberThemeMode(): String {
-    val context = LocalContext.current
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
-    var themeMode by remember {
-        mutableStateOf(
-            prefs.getString(Preferences.KEY_PREF_THEME_MODE, Preferences.THEME_MODE_SYSTEM)
-                ?: Preferences.THEME_MODE_SYSTEM
+    var appearance by remember(prefs) { mutableStateOf(readAppearance(prefs)) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { source, _ ->
+            appearance = readAppearance(source)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val colors = appearanceColors(appearance)
+    MaterialTheme(colorScheme = colors) {
+        CompositionLocalProvider(
+            LocalAppearance provides appearance,
+            LocalRippleConfiguration provides RippleConfiguration(color = colors.primary),
+            content = content
         )
     }
-
-    DisposableEffect(prefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { sharedPrefs, key ->
-            if (key == Preferences.KEY_PREF_THEME_MODE) {
-                themeMode = sharedPrefs.getString(
-                    Preferences.KEY_PREF_THEME_MODE,
-                    Preferences.THEME_MODE_SYSTEM
-                ) ?: Preferences.THEME_MODE_SYSTEM
-            }
-        }
-
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose {
-            prefs.unregisterOnSharedPreferenceChangeListener(listener)
-        }
-    }
-
-    return themeMode
 }
 
-@Composable
-private fun rememberAccentColorsMode(): String {
-    val context = LocalContext.current
-    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
-    var accentMode by remember {
-        mutableStateOf(readAccentColorsMode(prefs))
-    }
+internal data class Appearance(
+    val theme: String,
+    val background: BackgroundGradientOption,
+    val accent: String,
+    val adjustCustomAccent: Boolean
+)
 
-    DisposableEffect(prefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { sharedPrefs, key ->
-            if (key == Preferences.KEY_PREF_ACCENT_COLORS_MODE ||
-                key == Preferences.KEY_PREF_DYNAMIC_COLORS
-            ) {
-                accentMode = readAccentColorsMode(sharedPrefs)
-            }
-        }
+internal val LocalAppearance = staticCompositionLocalOf<Appearance> { error("Missing KeepTrackTheme") }
 
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose {
-            prefs.unregisterOnSharedPreferenceChangeListener(listener)
-        }
-    }
-
-    return accentMode
-}
-
-private fun readAccentColorsMode(prefs: SharedPreferences): String {
-    if (prefs.contains(Preferences.KEY_PREF_ACCENT_COLORS_MODE)) {
-        return prefs.getString(
-            Preferences.KEY_PREF_ACCENT_COLORS_MODE,
-            Preferences.ACCENT_COLORS_DYNAMIC
-        ) ?: Preferences.ACCENT_COLORS_DYNAMIC
-    }
-
-    val legacyDynamicEnabled = prefs.getBoolean(Preferences.KEY_PREF_DYNAMIC_COLORS, true)
-    return if (legacyDynamicEnabled) {
-        Preferences.ACCENT_COLORS_DYNAMIC
-    } else {
-        Preferences.ACCENT_COLORS_APP
-    }
-}
-
-private fun applyCustomAccentIfSelected(
-    baseScheme: ColorScheme,
-    accentMode: String
-): ColorScheme {
-    val customAccent = parseCustomAccentColor(accentMode) ?: return baseScheme
-    val onAccent = if (customAccent.luminance() > 0.5f) {
-        Color(0xFF1A1A1A)
-    } else {
-        Color(0xFFF2F2F2)
-    }
-    return baseScheme.copy(
-        primary = customAccent,
-        onPrimary = onAccent
+internal fun readAppearance(prefs: SharedPreferences): Appearance {
+    val start = parseColorHexOrDefault(readInitialCustomBackgroundStartHex(prefs), defaultCustomBackgroundStart())
+    val end = parseColorHexOrDefault(readInitialCustomBackgroundEndHex(prefs), defaultCustomBackgroundEnd())
+    return Appearance(
+        prefs.getString(Preferences.KEY_PREF_THEME_MODE, null) ?: Preferences.THEME_MODE_SYSTEM,
+        findBackgroundGradientOption(readInitialBackgroundGradient(prefs), start, end),
+        readInitialAccentColorsMode(prefs, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S),
+        prefs.getBoolean(Preferences.KEY_ADJUST_CUSTOM_ACCENT, true)
     )
 }
 
 @Composable
-fun rememberDrawerContentColor(): Color {
-    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    return if (isLight) Color(0xFF1A1A1A) else Color.White
+internal fun Appearance.isDark(): Boolean = when (theme) {
+    Preferences.THEME_MODE_LIGHT -> false
+    Preferences.THEME_MODE_DARK -> true
+    else -> isSystemInDarkTheme()
+}
+
+@Composable
+internal fun appearanceColors(appearance: Appearance): ColorScheme {
+    val context = LocalContext.current
+    val dark = appearance.isDark()
+    if (appearance.accent == Preferences.ACCENT_COLORS_DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    }
+    val base = if (dark) DarkColorScheme else LightColorScheme
+    val preset = AccentPreset.entries.find { it.id == appearance.accent }
+    val accent = when {
+        preset != null -> preset.shade(dark)
+        appearance.accent == Preferences.ACCENT_COLORS_MATCH ->
+            readableAccent(complementaryAccent(appearance.background, dark), base.surfaceContainerHigh)
+        else -> {
+            val custom = parseCustomAccentColor(appearance.accent) ?: return base
+            if (appearance.adjustCustomAccent) readableAccent(custom, base.surfaceContainerHigh) else custom
+        }
+    }
+    return base.copy(
+        primary = accent,
+        onPrimary = contrastingInk(accent),
+        primaryContainer = lerp(base.surface, accent, 0.18f),
+        onPrimaryContainer = base.onSurface
+    )
+}
+
+internal fun contrastingInk(color: Color) = if (color.luminance() > 0.179f) Color.Black else Color.White
+
+// Keep the chosen hue intact when possible, moving toward the light or dark
+// endpoint only as far as the text contrast on settings surfaces requires.
+internal fun readableAccent(color: Color, surface: Color): Color {
+    val background = surface.luminance()
+    fun readable(candidate: Color): Boolean {
+        val value = candidate.luminance()
+        return (maxOf(value, background) + 0.05f) / (minOf(value, background) + 0.05f) >= 4.5f
+    }
+    if (readable(color)) return color
+    val target = contrastingInk(surface)
+    var low = 0f
+    var high = 1f
+    repeat(10) {
+        val mid = (low + high) / 2
+        if (readable(lerp(color, target, mid))) high = mid else low = mid
+    }
+    return lerp(color, target, high)
+}
+
+internal fun complementaryAccent(background: BackgroundGradientOption, dark: Boolean): Color {
+    // Pair pine with warm amber instead of the opposite hue on the HSV wheel.
+    if (background.id == Preferences.BACKGROUND_GRADIENT_PINE_SHADOW) {
+        return if (dark) Color(0xFFE9BA72) else Color(0xFF81520E)
+    }
+
+    // Use the more colorful end so a near-white or near-black stop can't dominate.
+    val hsv = listOf(background.startColor, background.endColor).map { color ->
+        FloatArray(3).also {
+            AndroidColor.RGBToHSV((color.red * 255).toInt(), (color.green * 255).toInt(), (color.blue * 255).toInt(), it)
+        }
+    }.maxBy { it[1] * it[2] }
+    return Color.hsv((hsv[0] + 180f) % 360f, hsv[1].coerceIn(0.45f, 0.85f), 0.92f)
 }
 
 private fun parseCustomAccentColor(accentMode: String): Color? {

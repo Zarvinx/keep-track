@@ -18,6 +18,17 @@
  
 package com.zarvinx.keep_track.ui
 
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.animation.core.Easing
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.chrisbanes.haze.HazeProgressive
+import androidx.compose.ui.graphics.lerp
+import com.zarvinx.keep_track.ui.theme.contrastingInk
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.hazeSource
@@ -39,7 +50,7 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Unarchive
-import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +69,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -77,6 +89,7 @@ fun ShowsListScreen(
     hazeState: HazeState,
     contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
     emptyStateTextColor: Color,
+    statusBarTint: Color?,
     onShowClick: (Int) -> Unit
 ) {
     val screenState by viewModel.listState.collectAsState()
@@ -137,10 +150,11 @@ fun ShowsListScreen(
                 }
             }
         } else {
+            val statusBackdrop = rememberHazeState()
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 300.dp),
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().hazeSource(statusBackdrop),
                 contentPadding = contentPadding
             ) {
                 items(
@@ -158,8 +172,63 @@ fun ShowsListScreen(
                     )
                 }
             }
+            if (statusBarTint != null) {
+                StatusBarFog(listState, statusBackdrop, statusBarTint)
+            }
         }
     }
+}
+
+private fun smoothStep(t: Float) = t * t * (3f - 2f * t)
+
+@Composable
+private fun StatusBarFog(state: LazyGridState, backdrop: HazeState, tint: Color) {
+    val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    if (inset <= 0.dp) return
+
+    // Shift both curves down together to keep the lower edge of the icons legible.
+    val offset = 8.dp
+    val height = inset + 32.dp + offset
+    val fade = remember(height) {
+        val start = offset / height
+        Easing { t -> smoothStep(((t - start) / (1f - start)).coerceIn(0f, 1f)) }
+    }
+    val blur = remember(tint, fade) {
+        HazeBlurStyle {
+            backgroundColor(tint)
+            blurRadius(16.dp)
+            noiseFactor(0f)
+            progressive(HazeProgressive.verticalGradient(
+                easing = fade, startIntensity = 1f, endIntensity = 0f
+            ))
+        }
+    }
+    val fog = remember(tint) {
+        val light = contrastingInk(tint) == Color.Black
+        val veil = lerp(tint, if (light) Color.White else Color.Black, 0.65f)
+        // The mask below gives the tint and blur backing a single shared fade.
+        veil.copy(alpha = 0.82f)
+    }
+    Spacer(
+        Modifier.fillMaxWidth().height(height)
+            .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+                alpha = if (state.firstVisibleItemIndex > 0) 1f
+                    else smoothStep((state.firstVisibleItemScrollOffset / 16.dp.toPx()).coerceIn(0f, 1f))
+            }
+            // Fade the blur's backing color too, including the gaps between cards.
+            .drawWithCache {
+                val mask = Brush.verticalGradient(List(17) { i ->
+                    Color.Black.copy(alpha = 1f - fade.transform(i / 16f))
+                })
+                onDrawWithContent {
+                    drawContent()
+                    drawRect(mask, blendMode = BlendMode.DstIn)
+                }
+            }
+            .hazeBlur(input = HazeInput.Sources(backdrop), style = blur)
+            .background(fog)
+    )
 }
 
 @Composable
@@ -173,6 +242,8 @@ fun ShowListItem(
 ) {
     val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val cardHazeState = rememberHazeState()
+    val star = rememberActionFeedback()
+    val watch = rememberActionFeedback()
 
     val glassBorderTop     = if (isLightTheme) Color.Black.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.40f)
     val glassBorderBottom  = if (isLightTheme) Color.Black.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.08f)
@@ -193,7 +264,13 @@ fun ShowListItem(
             "S%02dE%02d".format(show.nextEpisodeSeasonNumber, show.nextEpisodeNumber)
         } else null
     }
-    val episodeStatus = remember(show.nextEpisodeAirDate) { calculateEpisodeStatus(show) }
+    val resources = LocalResources.current
+    val statusText = remember(resources, show.nextEpisodeAirDate, show.nextEpisodeSeasonNumber, show.nextEpisodeNumber) {
+        show.nextEpisodeAirDate?.let { airDate ->
+            upcomingStatusText(resources, show.nextEpisodeSeasonNumber, show.nextEpisodeNumber,
+                airDate - System.currentTimeMillis())
+        }
+    }
     
     // Episode is watchable only if it has an air date AND it has already aired
     val isWatchable = remember(show.nextEpisodeAirDate) {
@@ -241,35 +318,24 @@ fun ShowListItem(
                     )
                 }
 
-                // Glass specular highlight — light catching the top edge of the card
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(36.dp)
-                        .align(Alignment.TopStart)
+                        .height(68.dp)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = 0.16f),
-                                    Color.Transparent
-                                )
+                                0f to Color.Black.copy(alpha = 0.72f),
+                                0.45f to Color.Black.copy(alpha = 0.42f),
+                                1f to Color.Transparent
                             )
                         )
-                )
-
-                // Gradient overlay for text readability
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp)
-                        .align(Alignment.TopStart)
                 ) {
                     // Show name with marquee effect
                     MarqueeText(
                         text = show.name,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 8.dp, top = 4.dp, end = 80.dp),
+                            .padding(start = 12.dp, top = 6.dp, end = 84.dp),
                         color = Color.White,
                         fontSize = 22.sp,
                         style = MaterialTheme.typography.titleLarge,
@@ -309,44 +375,25 @@ fun ShowListItem(
 
                         // Star toggle
                         IconButton(
-                            onClick = { onStarClick(show.id) },
+                            onClick = { star.perform { onStarClick(show.id) } },
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = if (show.starred) Icons.Filled.Star else Icons.Outlined.Star,
+                                imageVector = if (show.starred) Icons.Filled.Star else Icons.Filled.StarBorder,
                                 contentDescription = if (show.starred) {
                                     stringResource(R.string.menu_unstar_show)
                                 } else {
                                     stringResource(R.string.menu_star_show)
                                 },
                                 tint = if (show.starred) Color(0xFFFFD700) else Color.White,
-                                modifier = Modifier.size(24.dp)
+                                modifier = star.iconModifier.size(24.dp)
                             )
                         }
                     }
                 }
                 
                 // Status text overlay at bottom of banner (for upcoming episodes)
-                if (episodeStatus != null) {
-                    val statusText = when (episodeStatus.unit) {
-                        EpisodeTimeUnit.TODAY -> stringResource(R.string.next_episode_airs_today)
-                        EpisodeTimeUnit.TOMORROW -> stringResource(R.string.next_episode_airs_tomorrow)
-                        EpisodeTimeUnit.DAYS -> pluralStringResource(
-                            id = R.plurals.next_episode_airs_in_days,
-                            count = episodeStatus.amount,
-                            episodeStatus.amount
-                        )
-                        EpisodeTimeUnit.WEEKS -> pluralStringResource(
-                            id = R.plurals.next_episode_airs_in_weeks,
-                            count = episodeStatus.amount,
-                            episodeStatus.amount
-                        )
-                        EpisodeTimeUnit.MONTHS -> pluralStringResource(
-                            id = R.plurals.next_episode_airs_in_months,
-                            count = episodeStatus.amount,
-                            episodeStatus.amount
-                        )
-                    }
+                if (statusText != null) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -368,15 +415,19 @@ fun ShowListItem(
                 }
             }
             
-            // Progress bar (glass thin line)
             if (show.totalCount > 0) {
+                val fraction = animateFloatAsState(
+                    targetValue = progress.coerceIn(0f, 1f),
+                    animationSpec = tween(380),
+                    label = "Episodes watched"
+                )
                 LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp),
-                    color = if (isLightTheme) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.60f),
-                    trackColor = if (isLightTheme) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f)
+                    progress = { fraction.value },
+                    modifier = Modifier.fillMaxWidth().height(2.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = episodeBarTextColor.copy(alpha = 0.18f),
+                    gapSize = 0.dp,
+                    drawStopIndicator = {}
                 )
             }
 
@@ -425,14 +476,14 @@ fun ShowListItem(
                     // Watch button — only shown for aired episodes
                     if (isWatchable) {
                         IconButton(
-                            onClick = { show.nextEpisodeId?.let(onWatchNextClick) },
+                            onClick = { show.nextEpisodeId?.let { watch.perform { onWatchNextClick(it) } } },
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = stringResource(R.string.mark_as_watched),
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
+                                modifier = watch.iconModifier.size(28.dp)
                             )
                         }
                     }
@@ -464,47 +515,30 @@ fun ShowListItem(
     }
 }
 
-/**
- * Data class to hold episode status information for upcoming episodes
- */
-private data class EpisodeStatus(
-    val unit: EpisodeTimeUnit,
-    val amount: Int = 0
-)
-
-private enum class EpisodeTimeUnit {
-    TODAY,
-    TOMORROW,
-    DAYS,
-    WEEKS,
-    MONTHS
-}
-
-/**
- * Calculate status text for upcoming episodes only
- * Returns null for aired episodes, missing data, or caught-up shows
- */
-private fun calculateEpisodeStatus(show: Show): EpisodeStatus? {
-    val airDate = show.nextEpisodeAirDate ?: return null
-    val diffMillis = airDate - System.currentTimeMillis()
-    
-    // Only show status for episodes that haven't aired yet
-    if (diffMillis <= 0) return null
-    
-    val daysUntil = TimeUnit.MILLISECONDS.toDays(diffMillis).toInt()
-    return when {
-        daysUntil == 0 -> EpisodeStatus(unit = EpisodeTimeUnit.TODAY)
-        daysUntil == 1 -> EpisodeStatus(unit = EpisodeTimeUnit.TOMORROW)
-        daysUntil < 7 -> EpisodeStatus(unit = EpisodeTimeUnit.DAYS, amount = daysUntil)
-        daysUntil < 30 -> {
-            val weeks = daysUntil / 7
-            EpisodeStatus(unit = EpisodeTimeUnit.WEEKS, amount = weeks)
-        }
-        else -> {
-            val months = daysUntil / 30
-            EpisodeStatus(unit = EpisodeTimeUnit.MONTHS, amount = months)
+internal fun upcomingStatusText(
+    resources: Resources,
+    season: Int?,
+    episode: Int?,
+    millisUntilAir: Long
+): String? {
+    if (millisUntilAir <= 0) return null
+    val days = TimeUnit.MILLISECONDS.toDays(millisUntilAir).toInt()
+    val premiere = season != null && season > 0 && episode == 1
+    if (days < 2) {
+        return when {
+            premiere && days == 0 -> resources.getString(R.string.season_starts_today, season)
+            premiere -> resources.getString(R.string.season_starts_tomorrow, season)
+            days == 0 -> resources.getString(R.string.next_episode_airs_today)
+            else -> resources.getString(R.string.next_episode_airs_tomorrow)
         }
     }
+    val (id, count) = when {
+        days < 7 -> (if (premiere) R.plurals.season_starts_in_days else R.plurals.next_episode_airs_in_days) to days
+        days < 30 -> (if (premiere) R.plurals.season_starts_in_weeks else R.plurals.next_episode_airs_in_weeks) to days / 7
+        else -> (if (premiere) R.plurals.season_starts_in_months else R.plurals.next_episode_airs_in_months) to days / 30
+    }
+    return if (premiere) resources.getQuantityString(id, count, season, count)
+        else resources.getQuantityString(id, count, count)
 }
 
 // Match the thin Material preset from Haze 1.x.

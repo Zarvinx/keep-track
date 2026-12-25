@@ -21,6 +21,20 @@
   <string name="episode_not_yet_available">Not yet available</string>
   <string name="refreshing_all_shows_background">Refreshing all shows in background...</string>
   <string name="no_overview_available">No overview available</string>
+  <string name="season_starts_today">Season %1$d starts today</string>
+  <string name="season_starts_tomorrow">Season %1$d starts tomorrow</string>
+  <plurals name="season_starts_in_days">
+    <item quantity="one">Season %1$d starts in %2$d day</item>
+    <item quantity="other">Season %1$d starts in %2$d days</item>
+  </plurals>
+  <plurals name="season_starts_in_weeks">
+    <item quantity="one">Season %1$d starts in %2$d week</item>
+    <item quantity="other">Season %1$d starts in %2$d weeks</item>
+  </plurals>
+  <plurals name="season_starts_in_months">
+    <item quantity="one">Season %1$d starts in %2$d month</item>
+    <item quantity="other">Season %1$d starts in %2$d months</item>
+  </plurals>
   <string name="next_episode_airs_today">Next episode airs today</string>
   <string name="next_episode_airs_tomorrow">Next episode airs tomorrow</string>
   <plurals name="next_episode_airs_in_days">
@@ -43,6 +57,10 @@
   <string name="menu_delete_show">Delete show</string>
   <string name="menu_filter_shows_list">Filter shows</string>
   <string name="bottom_refresh">Refresh</string>
+  <string name="add_show_search_hint">Search for shows...</string>
+  <string name="episode_details_title">Episode details</string>
+  <string name="episode_label">Episode %d</string>
+  <string name="episode_synopsis">Synopsis</string>
   <string name="bottom_search">Search</string>
   <string name="bottom_add">Add</string>
   <string name="menu_filter_all">All</string>
@@ -69,6 +87,27 @@
   <string name="pref_auto_refresh_enabled_title">Auto-refresh on</string>
   <string name="pref_auto_refresh_wifi_only_title">Only on unmetered connections</string>
   <string name="pref_language_title">Language</string>
+  <string name="appearance">Appearance</string>
+  <string name="appearance_summary">Theme, background and accent color</string>
+  <string name="appearance_system">System</string>
+  <string name="appearance_background">Background</string>
+  <string name="appearance_accent">Accent</string>
+  <string name="complement_background">Complement background</string>
+  <string name="appearance_custom">Custom</string>
+  <string name="custom_accent">Custom accent</string>
+  <string name="custom_background">Custom background</string>
+  <string name="appearance_gradient">Gradient</string>
+  <string name="appearance_solid">Solid</string>
+  <string name="appearance_start">Start</string>
+  <string name="appearance_end">End</string>
+  <string name="appearance_swap">Swap colors</string>
+  <string name="appearance_hex">Hex color</string>
+  <string name="appearance_save">Save</string>
+  <string name="applied_accent">Applied color · %s</string>
+  <string name="adjust_accent">Adjust for readability</string>
+  <string name="accent_auto_hint">Lighten or darken the color when contrast is low.</string>
+  <string name="accent_exact_hint">Use the exact hex in both themes.</string>
+  <string name="appearance_tone">Adjusted for readability</string>
   <string name="pref_theme_title">Theme</string>
   <string name="pref_background_gradient_title">Background gradient</string>
   <string name="pref_background_gradient_custom_title">Custom gradient colors</string>
@@ -76,7 +115,7 @@
   <string name="pref_theme_light">Light</string>
   <string name="pref_theme_dark">Dark</string>
   <string name="pref_accent_colors_title">Accent colors</string>
-  <string name="pref_accent_colors_dynamic">Dynamic (Wallpaper)</string>
+  <string name="pref_accent_colors_dynamic">Use wallpaper colors</string>
   <string name="pref_accent_colors_app">App default</string>
   <string name="pref_accent_colors_unavailable_summary">App default (dynamic colors require Android 12+).</string>
   <string name="restore_dialog_no_backups_message">No backups found in \'%s\' folder.</string>
@@ -134,7 +173,7 @@
   <string name="version">Version %1$s (Commit %2$s)</string>
   <string name="no_search_results_found">No search results found</string>
   <string name="empty_library_title">What are you watching?</string>
-  <string name="empty_library_message">Tap + at the top to add your first show and start tracking episodes.</string>
+  <string name="empty_library_message">Tap + below to add your first show and start tracking episodes.</string>
   <string name="empty_filter_title">Nothing in this view yet</string>
   <string name="empty_filter_message">Try another filter, or tap + to add a show.</string>
   <string name="empty_search_title">No shows found</string>

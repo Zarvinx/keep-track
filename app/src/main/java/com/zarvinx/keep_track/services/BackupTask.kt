@@ -2,18 +2,14 @@ package com.zarvinx.keep_track.services
 
 import android.content.Context
 import android.util.Log
-import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import com.zarvinx.keep_track.FileUtilities
 import com.zarvinx.keep_track.JsonBackup
 import com.zarvinx.keep_track.KeepTrackApplication
-import com.zarvinx.keep_track.R
 import java.io.IOException
 
 class BackupTask(
     private val destinationFileName: String,
-    private val showToast: Boolean = true,
     private val maxBackupCount: Int? = null
 ) : BackgroundTask<Boolean> {
     private val context: Context = KeepTrackApplication.instance.applicationContext
@@ -28,13 +24,6 @@ class BackupTask(
         } catch (e: SecurityException) {
             Log.e(TAG, "Backup folder access revoked", e)
             false
-        }
-        if (showToast) {
-            ContextCompat.getMainExecutor(context).execute {
-                val message = if (success) context.getString(R.string.back_up_success_message, destinationFileName)
-                else context.getString(R.string.back_up_error_message)
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            }
         }
         return success
     }

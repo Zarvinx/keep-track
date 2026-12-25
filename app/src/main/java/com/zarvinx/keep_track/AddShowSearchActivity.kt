@@ -20,39 +20,22 @@ package com.zarvinx.keep_track
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.zarvinx.keep_track.ui.AddShowPreviewArgs
 import com.zarvinx.keep_track.ui.AddShowSearchScreen
 import com.zarvinx.keep_track.ui.AddShowSearchViewModel
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AddShowSearchScaffold(
     query: String,
@@ -61,7 +44,6 @@ fun AddShowSearchScaffold(
 ) {
     val viewModel: AddShowSearchViewModel = hiltViewModel()
 
-    val currentQuery by viewModel.query.collectAsState()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -76,43 +58,14 @@ fun AddShowSearchScaffold(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    TextField(
-                        value = currentQuery,
-                        onValueChange = { viewModel.updateQuery(it) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focusRequester),
-                        placeholder = { Text("Search for shows...") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(
-                            onSearch = {
-                                viewModel.searchShows()
-                                keyboardController?.hide()
-                            }
-                        ),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-                            disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-                            focusedIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-                            unfocusedIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-                            disabledIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
-                        ),
-                        textStyle = MaterialTheme.typography.titleLarge
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { viewModel.searchShows() }) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
-                    }
+            ShowSearchBar(
+                state = viewModel.query,
+                hint = stringResource(R.string.add_show_search_hint),
+                focusRequester = focusRequester,
+                onNavigateBack = onNavigateBack,
+                onSearch = {
+                    viewModel.searchShows()
+                    keyboardController?.hide()
                 }
             )
         }

@@ -18,6 +18,8 @@
 
 package com.zarvinx.keep_track.ui
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -49,26 +51,21 @@ class AddShowSearchViewModel @Inject constructor() : ViewModel() {
     private val _searchState = MutableStateFlow<SearchState>(SearchState.Idle)
     val searchState: StateFlow<SearchState> = _searchState.asStateFlow()
     
-    private val _query = MutableStateFlow("")
-    val query: StateFlow<String> = _query.asStateFlow()
-    
+    val query = TextFieldState()
+
     private var initialized = false
 
     fun initialize(initialQuery: String) {
         if (initialized) return
         initialized = true
-        _query.value = initialQuery
+        query.setTextAndPlaceCursorAtEnd(initialQuery)
         searchShows()
     }
     
-    fun updateQuery(newQuery: String) {
-        _query.value = newQuery
-    }
-    
     fun searchShows() {
-        val currentQuery = _query.value
+        val currentQuery = query.text.toString()
         if (currentQuery.isBlank()) {
-            _searchState.value = SearchState.Success(emptyList())
+            _searchState.value = SearchState.Idle
             return
         }
         

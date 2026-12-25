@@ -74,12 +74,10 @@ class SeasonsViewModel @Inject constructor(
             var airedCount = 0
             var upcomingCount = 0
             for (row in seasonRows) {
-                if ((row.watched ?: 0) > 0) {
-                    watchedCount += 1
-                }
                 val firstAired = row.firstAired ?: 0L
                 if (firstAired > 0 && firstAired <= nowSeconds) {
                     airedCount += 1
+                    if (row.watched == 1) watchedCount += 1
                 } else {
                     upcomingCount += 1
                 }

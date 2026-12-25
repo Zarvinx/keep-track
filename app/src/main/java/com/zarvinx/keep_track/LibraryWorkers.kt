@@ -23,7 +23,6 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
         val task = BackupTask(
             destinationFileName = FileUtilities.get_suggested_filename(),
-            showToast = false,
             maxBackupCount = prefs.getInt(AutoBackupHelper.KEY_PREF_AUTO_BACKUP_RETENTION, 10)
         )
         if (!task.call()) return@withContext Result.failure()

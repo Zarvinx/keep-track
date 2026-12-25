@@ -54,8 +54,8 @@ android {
     defaultConfig {
         minSdk = 24
         targetSdk = 37
-        versionCode 33
-        versionName "0.8.0"
+        versionCode 34
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "TMDB_KEY", "\"1553d2e4fa2912fc0953305d4d3e7c44\""
         buildConfigField "String", "GIT_COMMIT_ID", "\"${getCommitId()}\""

@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -127,7 +128,7 @@ fun BackupSettingsScreen(
                 title = { Text(stringResource(R.string.pref_backup_restore_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.content_desc_back))
                     }
                 }
             )
@@ -138,46 +139,49 @@ fun BackupSettingsScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
         ) {
-            SettingsCategoryHeader(stringResource(R.string.pref_backup_manual_category))
-            SettingsListItem(
-                title = stringResource(R.string.pref_backup_location_title),
-                summary = folderSummary,
-                onClick = onChooseBackupFolder
-            )
-            SettingsListItem(
-                title = stringResource(R.string.pref_backup_now_title),
-                summary = stringResource(R.string.pref_backup_now_summary),
-                onClick = onBackupNow
-            )
-            SettingsListItem(
-                title = stringResource(R.string.menu_restore),
-                summary = stringResource(R.string.pref_restore_summary),
-                onClick = onRestore
-            )
+            SettingsGroup(stringResource(R.string.pref_backup_manual_category)) {
+                SettingsListItem(
+                    title = stringResource(R.string.pref_backup_location_title),
+                    summary = folderSummary,
+                    onClick = onChooseBackupFolder
+                )
+                SettingsListItem(
+                    title = stringResource(R.string.pref_backup_now_title),
+                    summary = stringResource(R.string.pref_backup_now_summary),
+                    onClick = onBackupNow
+                )
+                SettingsListItem(
+                    title = stringResource(R.string.menu_restore),
+                    summary = stringResource(R.string.pref_restore_summary),
+                    onClick = onRestore
+                )
+            }
 
-            SettingsCategoryHeader(stringResource(R.string.pref_backup_auto_category))
-            SettingsSwitchItem(
-                title = stringResource(R.string.pref_auto_backup_enabled_title),
-                summary = stringResource(R.string.pref_auto_backup_enabled_summary),
-                checked = autoBackupEnabled,
-                onCheckedChange = {
-                    autoBackupEnabled = it
-                    prefs.edit().putBoolean(AutoBackupHelper.KEY_PREF_AUTO_BACKUP_ENABLED, it).apply()
-                }
-            )
-            SettingsListItem(
-                title = stringResource(R.string.pref_auto_backup_frequency_title),
-                summary = frequencyLabels[autoBackupFrequency]
-                    ?: frequencyLabels[AutoBackupHelper.PERIOD_WEEKLY].orEmpty(),
-                enabled = autoBackupEnabled,
-                onClick = { showFrequencyDialog = true }
-            )
-            SettingsListItem(
-                title = stringResource(R.string.pref_auto_backup_retention_title),
-                summary = stringResource(R.string.pref_auto_backup_retention_summary, backupRetention),
-                onClick = { showRetentionDialog = true }
-            )
+            SettingsGroup(stringResource(R.string.pref_backup_auto_category)) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.pref_auto_backup_enabled_title),
+                    summary = stringResource(R.string.pref_auto_backup_enabled_summary),
+                    checked = autoBackupEnabled,
+                    onCheckedChange = {
+                        autoBackupEnabled = it
+                        prefs.edit().putBoolean(AutoBackupHelper.KEY_PREF_AUTO_BACKUP_ENABLED, it).apply()
+                    }
+                )
+                SettingsListItem(
+                    title = stringResource(R.string.pref_auto_backup_frequency_title),
+                    summary = frequencyLabels[autoBackupFrequency]
+                        ?: frequencyLabels[AutoBackupHelper.PERIOD_WEEKLY].orEmpty(),
+                    enabled = autoBackupEnabled,
+                    onClick = { showFrequencyDialog = true }
+                )
+                SettingsListItem(
+                    title = stringResource(R.string.pref_auto_backup_retention_title),
+                    summary = stringResource(R.string.pref_auto_backup_retention_summary, backupRetention),
+                    onClick = { showRetentionDialog = true }
+                )
+            }
         }
     }
 

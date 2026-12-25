@@ -11,6 +11,7 @@ data class ShowDetailsRow(
     val name: String,
     val starred: Int?,
     val archived: Int?,
+    val bannerPath: String?,
     val posterPath: String?,
     val overview: String?,
     val firstAired: Long?
@@ -32,14 +33,14 @@ interface ShowQueriesDao {
      */
     @Query(
         "SELECT name AS name, starred AS starred, archived AS archived, poster_path AS posterPath, " +
-            "overview AS overview, first_aired AS firstAired " +
+            "banner_path AS bannerPath, overview AS overview, first_aired AS firstAired " +
             "FROM shows WHERE _id = :showId LIMIT 1"
     )
     suspend fun getShowDetailsById(showId: Int): ShowDetailsRow?
 
     @Query(
         "SELECT name AS name, starred AS starred, archived AS archived, poster_path AS posterPath, " +
-            "overview AS overview, first_aired AS firstAired " +
+            "banner_path AS bannerPath, overview AS overview, first_aired AS firstAired " +
             "FROM shows WHERE _id = :showId LIMIT 1"
     )
     fun observeShowDetailsById(showId: Int): Flow<ShowDetailsRow?>

@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 sealed interface AppDestination : NavKey {
     @Serializable data object Main : AppDestination
     @Serializable data object Settings : AppDestination
+    @Serializable data object Appearance : AppDestination
     @Serializable data object About : AppDestination
     @Serializable data object BackupSettings : AppDestination
     @Serializable data class Show(val showId: Int) : AppDestination

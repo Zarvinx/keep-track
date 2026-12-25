@@ -18,6 +18,13 @@
 
 package com.zarvinx.keep_track.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,82 +44,71 @@ fun EpisodeDetailsScreen(
     episode: Episode,
     onWatchedChange: (Boolean) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val feedback = rememberActionFeedback()
+    val airDate = episode.firstAired?.let { Date(it * 1000) }
+    val season = if (episode.seasonNumber == 0) stringResource(R.string.season_name_specials)
+        else stringResource(R.string.season_name, episode.seasonNumber)
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
-        // Season header
-        if (episode.seasonNumber != 0) {
-            Text(
-                text = stringResource(R.string.season_name, episode.seasonNumber),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-        }
-        
-        // Episode number and name
         Text(
-            text = "Episode ${episode.episodeNumber} - ${episode.name}",
+            text = season + "  ·  " + stringResource(R.string.episode_label, episode.episodeNumber),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.primary
+        )
+        Text(
+            text = episode.name,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(top = 4.dp)
         )
-        
-        val isWatchable = episode.firstAired?.let { Date(it * 1000).before(Date()) } ?: false
-
-        // Air date and watched checkbox row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Air date
-            episode.firstAired?.let { timestamp ->
-                val date = Date(timestamp * 1000)
-                val dateText = DateFormat.getDateInstance(DateFormat.LONG).format(date)
-                Text(
-                    text = dateText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        if (airDate != null) {
+            Text(
+                text = DateFormat.getDateInstance(DateFormat.LONG).format(airDate),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            if (airDate.time <= System.currentTimeMillis()) {
+                val background = animateColorAsState(
+                    if (episode.watched) colors.primary.copy(alpha = 0.14f) else colors.surfaceContainerHigh,
+                    label = "Watched background"
                 )
-            } ?: Spacer(modifier = Modifier.width(1.dp))
-
-            // Watched checkbox — only shown for aired episodes
-            if (isWatchable) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    modifier = Modifier.padding(top = 20.dp).fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = background.value
                 ) {
-                    Text(
-                        text = stringResource(R.string.watched_check_box),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Checkbox(
-                        checked = episode.watched,
-                        onCheckedChange = onWatchedChange
-                    )
+                    Row(
+                        Modifier.toggleable(episode.watched, role = Role.Checkbox) {
+                            feedback.perform { onWatchedChange(it) }
+                        }.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.watched_check_box),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            if (episode.watched) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                            contentDescription = null,
+                            modifier = feedback.iconModifier,
+                            tint = if (episode.watched) colors.primary else colors.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
-        
-        // Synopsis section
         episode.overview?.trim()?.takeIf { it.isNotEmpty() }?.let { overview ->
             Text(
-                text = "Synopsis",
+                text = stringResource(R.string.episode_synopsis),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier.padding(top = 28.dp, bottom = 8.dp)
             )
-            Text(
-                text = overview,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Text(text = overview, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

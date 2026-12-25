@@ -18,9 +18,31 @@
 
 package com.zarvinx.keep_track
 
-import android.content.SharedPreferences
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import com.zarvinx.keep_track.ui.theme.statusBarTint
+import com.zarvinx.keep_track.ui.theme.statusBarProtection
+import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.zarvinx.keep_track.ui.theme.bottomBarColor
+import com.zarvinx.keep_track.ui.theme.isDark
+import com.zarvinx.keep_track.ui.theme.LocalAppearance
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import kotlinx.coroutines.launch
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
@@ -91,11 +113,7 @@ import com.zarvinx.keep_track.services.AsyncTask
 import com.zarvinx.keep_track.services.RefreshAllShowsTask
 import com.zarvinx.keep_track.ui.ShowsListScreen
 import com.zarvinx.keep_track.ui.ShowsViewModel
-import com.zarvinx.keep_track.ui.theme.BackgroundGradientOption
 import com.zarvinx.keep_track.ui.theme.KeepTrackTheme
-import com.zarvinx.keep_track.ui.theme.defaultCustomBackgroundEnd
-import com.zarvinx.keep_track.ui.theme.defaultCustomBackgroundStart
-import com.zarvinx.keep_track.ui.theme.findBackgroundGradientOption
 import dagger.hilt.android.AndroidEntryPoint
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -118,20 +136,20 @@ class MainActivity : AppCompatActivity() {
 }
 
 fun refreshAllShows() {
-    val context = KeepTrackApplication.instance
+    AppMessages.show(R.string.refreshing_all_shows_background)
     AsyncTask().executeAsync(
         RefreshAllShowsTask(),
         onError = {
-            Toast.makeText(context, R.string.refresh_all_error_message, Toast.LENGTH_LONG).show()
+            AppMessages.show(R.string.refresh_all_error_message, error = true)
         }
     )
-    Toast.makeText(context, R.string.refreshing_all_shows_background, Toast.LENGTH_LONG).show()
 }
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     viewModel: ShowsViewModel,
+    onSearchChanged: (Boolean) -> Unit,
     onShowSelected: (Int) -> Unit,
     onSettings: () -> Unit,
     onRefreshAll: () -> Unit,
@@ -143,7 +161,8 @@ fun MainScreen(
     val focusRequester = remember { FocusRequester() }
     val state = rememberMainScreenState(viewModel)
     val currentFilter by viewModel.currentFilter.collectAsState()
-    val selectedGradient = rememberSelectedBackgroundGradient()
+    val selectedGradient = LocalAppearance.current.background
+    val protection = remember(selectedGradient) { selectedGradient.statusBarProtection() }
     val emptyStateTextColor = if (
         lerp(selectedGradient.startColor, selectedGradient.endColor, 0.5f).luminance() > 0.45f
     ) Color(0xFF202124) else Color.White
@@ -162,6 +181,11 @@ fun MainScreen(
         filterMenuItems.firstOrNull { it.filterValue == currentFilter }?.labelResId
             ?: R.string.menu_filter_uncompleted
     )
+
+    DisposableEffect(state.isSearching) {
+        onSearchChanged(state.isSearching)
+        onDispose { onSearchChanged(false) }
+    }
 
     LaunchedEffect(state.isSearching) {
         if (state.isSearching) {
@@ -193,6 +217,17 @@ fun MainScreen(
                 selectedGradient.endColor
             )))
     ) {
+        val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        if (!state.isSearching && protection.alpha > 0f && inset > 0.dp) {
+            Spacer(
+                Modifier.fillMaxWidth().height(inset + 32.dp)
+                    .background(Brush.verticalGradient(
+                        0f to protection,
+                        (inset / (inset + 32.dp)) to protection,
+                        1f to protection.copy(alpha = 0f)
+                    ))
+            )
+        }
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -225,6 +260,7 @@ fun MainScreen(
                     hazeState = hazeState,
                     contentPadding = paddingValues,
                     emptyStateTextColor = emptyStateTextColor,
+                    statusBarTint = if (state.isSearching) null else selectedGradient.statusBarTint,
                     onShowClick = onShowSelected
                 )
             }
@@ -232,48 +268,67 @@ fun MainScreen(
     }
 
     if (showFilters) {
-        ModalBottomSheet(onDismissRequest = { showFilters = false }) {
+        val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+        val scope = rememberCoroutineScope()
+        val haptics = LocalHapticFeedback.current
+        ModalBottomSheet(sheetState = sheet, onDismissRequest = { showFilters = false }) {
             Text(
                 text = stringResource(R.string.menu_filter_shows_list),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
             )
-            filterMenuItems.forEach { item ->
-                val selected = currentFilter == item.filterValue
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            PreferenceManager.getDefaultSharedPreferences(context)
-                                .edit()
-                                .putInt(ShowsViewModel.KEY_PREF_SHOWS_FILTER, item.filterValue)
-                                .apply()
-                            showFilters = false
-                        }
-                        .height(56.dp)
-                        .padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val icon = when (item.filterValue) {
-                        ShowsViewModel.SHOWS_FILTER_WATCHING -> Icons.Default.PlayArrow
-                        ShowsViewModel.SHOWS_FILTER_STARRED -> Icons.Default.Star
-                        ShowsViewModel.SHOWS_FILTER_ARCHIVED -> Icons.Default.Archive
-                        ShowsViewModel.SHOWS_FILTER_UPCOMING -> Icons.Default.DateRange
-                        else -> Icons.AutoMirrored.Filled.List
-                    }
-                    Icon(icon, contentDescription = null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = stringResource(item.labelResId),
-                        modifier = Modifier.weight(1f).padding(start = 20.dp),
-                        style = MaterialTheme.typography.bodyLarge
+            Column(Modifier.selectableGroup().padding(horizontal = 12.dp)) {
+                filterMenuItems.forEach { item ->
+                    val selected = currentFilter == item.filterValue
+                    val tint by animateColorAsState(
+                        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
+                        tween(150), label = "Filter selection"
                     )
-                    if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(tint)
+                            .selectable(selected, role = Role.RadioButton) {
+                                if (!selected) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    PreferenceManager.getDefaultSharedPreferences(context)
+                                        .edit()
+                                        .putInt(ShowsViewModel.KEY_PREF_SHOWS_FILTER, item.filterValue)
+                                        .apply()
+                                }
+                                scope.launch {
+                                    sheet.hide()
+                                    if (!sheet.isVisible) showFilters = false
+                                }
+                            }
+                            .height(56.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val icon = when (item.filterValue) {
+                            ShowsViewModel.SHOWS_FILTER_WATCHING -> Icons.Default.PlayArrow
+                            ShowsViewModel.SHOWS_FILTER_STARRED -> Icons.Default.Star
+                            ShowsViewModel.SHOWS_FILTER_ARCHIVED -> Icons.Default.Archive
+                            ShowsViewModel.SHOWS_FILTER_UPCOMING -> Icons.Default.DateRange
+                            else -> Icons.AutoMirrored.Filled.List
+                        }
+                        Icon(icon, contentDescription = null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = stringResource(item.labelResId),
+                            modifier = Modifier.weight(1f).padding(start = 20.dp),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
             androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
         }
     }
 }
+
+internal val MainBottomBarHeight = 64.dp
 
 @Composable
 private fun MainBottomBar(
@@ -286,8 +341,28 @@ private fun MainBottomBar(
     onSettings: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val appearance = LocalAppearance.current
+    val dark = appearance.isDark()
+    val barColor = appearance.background.bottomBarColor(colorScheme.surface, dark)
+    val window = LocalActivity.current?.window
+    val view = LocalView.current
+    // The surface already draws behind the navigation buttons on edge-to-edge
+    // Android. Supply contrasting icons instead of a second system tint.
+    if (window != null && Build.VERSION.SDK_INT >= 35) {
+        DisposableEffect(window, view, dark) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            val previousIcons = controller.isAppearanceLightNavigationBars
+            val previousContrast = window.isNavigationBarContrastEnforced
+            controller.isAppearanceLightNavigationBars = !dark
+            window.isNavigationBarContrastEnforced = false
+            onDispose {
+                controller.isAppearanceLightNavigationBars = previousIcons
+                window.isNavigationBarContrastEnforced = previousContrast
+            }
+        }
+    }
     Surface(
-        color = colorScheme.surface,
+        color = barColor,
         shadowElevation = 8.dp
     ) {
         Column(modifier = Modifier.navigationBarsPadding()) {
@@ -295,7 +370,7 @@ private fun MainBottomBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
+                    .height(MainBottomBarHeight)
                     .padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
@@ -353,6 +428,7 @@ private fun BottomAction(
     Column(
         modifier = modifier
             .semantics { contentDescription = accessibilityLabel }
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .height(58.dp),
         verticalArrangement = Arrangement.Center,
@@ -383,83 +459,5 @@ private fun BottomAction(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-@Composable
-private fun rememberSelectedBackgroundGradient(): BackgroundGradientOption {
-    val context = LocalContext.current
-    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
-    var selectedId by remember {
-        mutableStateOf(
-            prefs.getString(
-                Preferences.KEY_PREF_BACKGROUND_GRADIENT,
-                Preferences.BACKGROUND_GRADIENT_MIST_BLUE
-            ) ?: Preferences.BACKGROUND_GRADIENT_MIST_BLUE
-        )
-    }
-    var customStartHex by remember {
-        mutableStateOf(
-            prefs.getString(
-                Preferences.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_START,
-                "#F5F5F5"
-            ) ?: "#F5F5F5"
-        )
-    }
-    var customEndHex by remember {
-        mutableStateOf(
-            prefs.getString(
-                Preferences.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_END,
-                "#2A456F"
-            ) ?: "#2A456F"
-        )
-    }
-
-    DisposableEffect(prefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { sharedPrefs, key ->
-            when (key) {
-                Preferences.KEY_PREF_BACKGROUND_GRADIENT -> {
-                    selectedId = sharedPrefs.getString(
-                        Preferences.KEY_PREF_BACKGROUND_GRADIENT,
-                        Preferences.BACKGROUND_GRADIENT_MIST_BLUE
-                    ) ?: Preferences.BACKGROUND_GRADIENT_MIST_BLUE
-                }
-                Preferences.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_START -> {
-                    customStartHex = sharedPrefs.getString(
-                        Preferences.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_START,
-                        customStartHex
-                    ) ?: customStartHex
-                }
-                Preferences.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_END -> {
-                    customEndHex = sharedPrefs.getString(
-                        Preferences.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_END,
-                        customEndHex
-                    ) ?: customEndHex
-                }
-            }
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose {
-            prefs.unregisterOnSharedPreferenceChangeListener(listener)
-        }
-    }
-
-    val customStart = parseColorHexOrDefault(customStartHex, defaultCustomBackgroundStart())
-    val customEnd = parseColorHexOrDefault(customEndHex, defaultCustomBackgroundEnd())
-    return findBackgroundGradientOption(selectedId, customStart, customEnd)
-}
-
-private fun parseColorHexOrDefault(hex: String, defaultColor: Color): Color {
-    val normalized = hex.removePrefix("#")
-    if (normalized.length != 6) return defaultColor
-    return try {
-        val intValue = normalized.toLong(16).toInt()
-        Color(
-            red = ((intValue shr 16) and 0xFF) / 255f,
-            green = ((intValue shr 8) and 0xFF) / 255f,
-            blue = (intValue and 0xFF) / 255f
-        )
-    } catch (_: NumberFormatException) {
-        defaultColor
     }
 }

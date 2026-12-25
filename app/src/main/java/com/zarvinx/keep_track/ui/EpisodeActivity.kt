@@ -18,6 +18,7 @@
 
 package com.zarvinx.keep_track
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -59,10 +60,10 @@ fun EpisodeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Episode Details") },
+                title = { Text(stringResource(R.string.episode_details_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.content_desc_back))
                     }
                 }
             )

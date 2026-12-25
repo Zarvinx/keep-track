@@ -1,33 +1,31 @@
 package com.zarvinx.keep_track.settings
 
 import android.content.SharedPreferences
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.zarvinx.keep_track.Preferences
 import com.zarvinx.keep_track.R
-import android.graphics.Color as AndroidColor
+
+// The original picker stored preset choices as custom hex values.
+internal enum class AccentPreset(
+    val label: String,
+    val legacyHex: String,
+    val light: Color,
+    val dark: Color
+) {
+    Ember("Ember", "#de6f14", Color(0xFFA63F00), Color(0xFFFF9955)),
+    Gold("Gold", "#dec314", Color(0xFF795D00), Color(0xFFDEC314)),
+    Lime("Lime", "#97de14", Color(0xFF496900), Color(0xFFA2DD46)),
+    Forest("Forest", "#0e8216", Color(0xFF126832), Color(0xFF60CF85)),
+    Aqua("Aqua", "#14dea1", Color(0xFF006B5A), Color(0xFF40DBC2)),
+    Azure("Azure", "#1486de", Color(0xFF0061A6), Color(0xFF62B6FF)),
+    Indigo("Indigo", "#2b1aad", Color(0xFF4131A8), Color(0xFFA49AFF)),
+    Violet("Violet", "#861aad", Color(0xFF7B239B), Color(0xFFDA93FF)),
+    Crimson("Crimson", "#ad1a1a", Color(0xFFAE1F38), Color(0xFFFF8090));
+
+    val id = "preset:" + label.lowercase()
+    fun shade(isDark: Boolean) = if (isDark) dark else light
+}
+
 
 data class AccentColorOption(
     val value: String,
@@ -37,20 +35,9 @@ data class AccentColorOption(
 
 fun buildAccentColorOptions(
     dynamicColorsSupported: Boolean,
+    isDark: Boolean,
     stringResolver: (Int) -> String
 ): List<AccentColorOption> {
-    val accentColorHexes = listOf(
-        "Ember" to "#de6f14",
-        "Gold" to "#dec314",
-        "Lime" to "#97de14",
-        "Forest" to "#0e8216",
-        "Aqua" to "#14dea1",
-        "Azure" to "#1486de",
-        "Indigo" to "#2b1aad",
-        "Violet" to "#861aad",
-        "Crimson" to "#ad1a1a"
-    )
-
     return buildList {
         if (dynamicColorsSupported) {
             add(
@@ -66,14 +53,9 @@ fun buildAccentColorOptions(
                 label = stringResolver(R.string.pref_accent_colors_app)
             )
         )
-        accentColorHexes.forEach { (name, hex) ->
-            add(
-                AccentColorOption(
-                    value = Preferences.ACCENT_COLORS_CUSTOM_PREFIX + hex,
-                    label = name,
-                    color = Color(AndroidColor.parseColor(hex))
-                )
-            )
+        add(AccentColorOption(Preferences.ACCENT_COLORS_MATCH, stringResolver(R.string.complement_background)))
+        AccentPreset.entries.forEach { preset ->
+            add(AccentColorOption(preset.id, preset.label, preset.shade(isDark)))
         }
     }
 }
@@ -92,75 +74,20 @@ fun readInitialAccentColorsMode(
         if (legacyDynamicEnabled) Preferences.ACCENT_COLORS_DYNAMIC else Preferences.ACCENT_COLORS_APP
     }
 
+    if (mode.startsWith(Preferences.ACCENT_COLORS_CUSTOM_PREFIX)) {
+        val hex = mode.removePrefix(Preferences.ACCENT_COLORS_CUSTOM_PREFIX)
+        if (hex.equals(prefs.getString(Preferences.KEY_CUSTOM_ACCENT, null), ignoreCase = true)) return mode
+        return AccentPreset.entries.find { it.legacyHex.equals(hex, ignoreCase = true) }?.id ?: mode
+    }
     return if (!dynamicColorsSupported && mode == Preferences.ACCENT_COLORS_DYNAMIC) {
         Preferences.ACCENT_COLORS_APP
     } else if (mode == Preferences.ACCENT_COLORS_APP ||
         mode == Preferences.ACCENT_COLORS_DYNAMIC ||
-        mode.startsWith(Preferences.ACCENT_COLORS_CUSTOM_PREFIX)
+        mode == Preferences.ACCENT_COLORS_MATCH ||
+        AccentPreset.entries.any { it.id == mode }
     ) {
         mode
     } else {
         Preferences.ACCENT_COLORS_APP
     }
-}
-
-fun accentOptionLabel(value: String, options: List<AccentColorOption>): String {
-    return options.firstOrNull { it.value == value }?.label ?: value
-}
-
-@Composable
-fun AccentColorSelectionDialog(
-    title: String,
-    options: List<AccentColorOption>,
-    selectedValue: String,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                items(options) { option ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                onSelect(option.value)
-                                onDismiss()
-                            }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selectedValue == option.value,
-                            onClick = null
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        if (option.color == null) {
-                            Text(option.label, style = MaterialTheme.typography.bodyLarge)
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .width(64.dp)
-                                    .height(24.dp)
-                                    .border(
-                                        width = 1.dp,
-                                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                        shape = RoundedCornerShape(8.dp)
-                                    )
-                                    .background(
-                                        color = option.color,
-                                        shape = RoundedCornerShape(8.dp)
-                                    )
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
 }

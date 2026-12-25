@@ -21,12 +21,14 @@ class BackupRestoreCoordinator(
             .getInt(AutoBackupHelper.KEY_PREF_AUTO_BACKUP_RETENTION, 10)
             .coerceIn(1, 100)
 
+        val filename = FileUtilities.get_suggested_filename()
         AsyncTask().executeAsync(
-            BackupTask(
-                destinationFileName = FileUtilities.get_suggested_filename(),
-                showToast = true,
-                maxBackupCount = retention
-            )
+            BackupTask(filename, maxBackupCount = retention),
+            onSuccess = { success ->
+                if (success) AppMessages.show(R.string.back_up_success_message, filename)
+                else AppMessages.show(R.string.back_up_error_message, error = true)
+            },
+            onError = { AppMessages.show(R.string.back_up_error_message, error = true) }
         )
     }
 
@@ -41,6 +43,10 @@ class BackupRestoreCoordinator(
      * Starts restore task for a user-selected backup file path.
      */
     fun onBackupSelected(backupFilename: String) {
-        AsyncTask().executeAsync(RestoreTask(backupFilename))
+        AsyncTask().executeAsync(
+            RestoreTask(backupFilename),
+            onSuccess = { AppMessages.show(R.string.restore_success_message) },
+            onError = { AppMessages.show(R.string.restore_error_message, error = true) }
+        )
     }
 }
