@@ -1,6 +1,7 @@
 package com.zarvinx.keep_track.db.room
 
 import android.content.Context
+import androidx.room3.withWriteTransaction
 import com.zarvinx.keep_track.tvdb.Show
 
 /**
@@ -15,7 +16,7 @@ class ShowLibraryWriter(context: Context) {
     /**
      * Checks whether the incoming show matches an existing row by TMDB, TVDB, or IMDb ID.
      */
-    fun isAlreadyAdded(show: Show): Boolean {
+    suspend fun isAlreadyAdded(show: Show): Boolean {
         val tvdbId = show.normalizedTvdbId()
         val imdbId = show.normalizedImdbId()
         return addShowDao.findShowIdByTmdbId(show.tmdbId) != null ||
@@ -28,18 +29,18 @@ class ShowLibraryWriter(context: Context) {
      *
      * @return true if a new show row was inserted; false if skipped.
      */
-    fun addShowIfMissing(show: Show): Boolean {
+    suspend fun addShowIfMissing(show: Show): Boolean {
         return addShowWithRoom(show)
     }
 
-    private fun addShowWithRoom(show: Show): Boolean {
+    private suspend fun addShowWithRoom(show: Show): Boolean {
         val showEntity = show.toShowInsertEntityOrNull() ?: return false
         val tvdbId = show.normalizedTvdbId()
         val imdbId = show.normalizedImdbId()
         val episodes = show.episodes ?: emptyList()
 
         var added = false
-        roomDb.runInTransaction {
+        roomDb.withWriteTransaction {
             val duplicateFound =
                 addShowDao.findShowIdByTmdbId(show.tmdbId) != null ||
                     (tvdbId != null && addShowDao.findShowIdByTvdbId(tvdbId) != null) ||

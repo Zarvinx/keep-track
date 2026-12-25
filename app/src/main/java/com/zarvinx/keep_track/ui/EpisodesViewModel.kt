@@ -70,7 +70,7 @@ class EpisodesViewModel @Inject constructor(
         }
     }
     
-    private fun loadEpisodesFromDatabase(): List<Episode> {
+    private suspend fun loadEpisodesFromDatabase(): List<Episode> {
         val targetShowId = showId ?: return emptyList()
         val targetSeasonNumber = seasonNumber ?: return emptyList()
         return appReadDao.getEpisodesForSeason(targetShowId, targetSeasonNumber).map { row ->

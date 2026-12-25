@@ -21,6 +21,7 @@ package com.zarvinx.keep_track.services
 import android.app.IntentService
 import android.content.Intent
 import com.zarvinx.keep_track.RefreshShowUtil
+import kotlinx.coroutines.runBlocking
 
 /**
  * Legacy intent service entrypoint for refreshing a single show by id.
@@ -34,6 +35,7 @@ class RefreshShowService : IntentService(RefreshShowService::class.java.name) {
      */
     override fun onHandleIntent(intent: Intent?) {
         val showId = intent?.getIntExtra("showId", 0) ?: 0
-        RefreshShowUtil.refreshShow(showId)
+        // IntentService owns this worker thread until the refresh completes.
+        runBlocking { RefreshShowUtil.refreshShow(showId) }
     }
 }

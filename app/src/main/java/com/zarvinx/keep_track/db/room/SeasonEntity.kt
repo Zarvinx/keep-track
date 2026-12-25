@@ -1,7 +1,7 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
+import androidx.room3.ColumnInfo
+import androidx.room3.Entity
 
 @Entity(
     tableName = "seasons",

@@ -66,7 +66,7 @@ class NextEpisodeViewModel @Inject constructor(
         }
     }
     
-    private fun loadNextEpisodeFromDatabase(): NextEpisode? {
+    private suspend fun loadNextEpisodeFromDatabase(): NextEpisode? {
         val targetShowId = showId ?: return null
         val row = appReadDao.getNextUnwatchedEpisode(targetShowId) ?: return null
         return NextEpisode(

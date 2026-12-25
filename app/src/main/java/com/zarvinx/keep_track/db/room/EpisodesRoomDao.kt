@@ -1,9 +1,9 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.Dao
-import androidx.room.ColumnInfo
-import androidx.room.Query
-import androidx.room.Update
+import androidx.room3.Dao
+import androidx.room3.ColumnInfo
+import androidx.room3.Query
+import androidx.room3.Update
 
 data class EpisodeWatchedUpdate(
     @ColumnInfo(name = "_id")

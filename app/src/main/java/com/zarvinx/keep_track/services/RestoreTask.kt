@@ -9,19 +9,18 @@ import com.zarvinx.keep_track.JsonBackup
 import com.zarvinx.keep_track.KeepTrackApplication
 import com.zarvinx.keep_track.R
 import java.io.IOException
-import java.util.concurrent.Callable
 
-class RestoreTask(private val backupUriString: String) : Callable<Void?> {
+class RestoreTask(private val backupUriString: String) : BackgroundTask<Void?> {
     private val context: Context = KeepTrackApplication.instance.applicationContext
 
-    override fun call(): Void? {
+    override suspend fun call(): Void? {
         val backupUri = Uri.parse(backupUriString)
 
         try {
             context.contentResolver.openInputStream(backupUri)?.use { inputStream ->
                 val json = inputStream.bufferedReader(Charsets.UTF_8).readText()
                 JsonBackup.importFromJson(context, json)
-            }
+            } ?: throw IOException("Cannot open backup")
 
             ContextCompat.getMainExecutor(context).execute {
                 Toast.makeText(
@@ -32,8 +31,12 @@ class RestoreTask(private val backupUriString: String) : Callable<Void?> {
             }
 
             Log.i(TAG, "Library restored successfully.")
-        } catch (e: IOException) {
-            Log.e(TAG, "Error restoring library: $e")
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Log.e(TAG, "Error restoring library", e)
+            ContextCompat.getMainExecutor(context).execute {
+                Toast.makeText(context, R.string.restore_error_message, Toast.LENGTH_LONG).show()
+            }
         }
 
         return null

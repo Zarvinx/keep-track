@@ -6,6 +6,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+fun interface BackgroundTask<R> {
+    suspend fun call(): R
+}
+
 /**
  * Helper class for executing background tasks using Kotlin coroutines.
  * Replaces the deprecated android.os.AsyncTask.
@@ -18,7 +22,7 @@ class AsyncTask {
      * @param onError Optional callback invoked on the main thread if execution fails.
      */
     fun <R> executeAsync(
-        callable: java.util.concurrent.Callable<R>,
+        callable: BackgroundTask<R>,
         onSuccess: ((R) -> Unit)? = null,
         onError: ((Throwable) -> Unit)? = null
     ) {

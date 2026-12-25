@@ -1,9 +1,12 @@
 package com.zarvinx.keep_track.db.room
 
 import android.content.Context
-import androidx.room.Database
-import androidx.room.Room
-import androidx.room.RoomDatabase
+import androidx.room3.Database
+import androidx.room3.Room
+import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
 
 @Database(
     entities = [EpisodeEntity::class, ShowEntity::class, SeasonEntity::class],
@@ -52,6 +55,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun backupDao(): BackupDao
 
     companion object {
+        // Older versions deleted shows without their season names. SQLite may reuse those IDs.
+        private val removeOrphanSeasons = object : Callback() {
+            override suspend fun onOpen(connection: SQLiteConnection) {
+                connection.execSQL("DELETE FROM seasons WHERE show_id NOT IN (SELECT _id FROM shows)")
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -65,19 +75,11 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     AppDatabaseFile.resolveDbName()
                 )
+                    .setDriver(AndroidSQLiteDriver())
+                    .addCallback(removeOrphanSeasons)
                     .addMigrations(*AppDatabaseMigrations.ALL)
                     .build()
                     .also { instance = it }
-            }
-        }
-
-        /**
-         * Flushes WAL pages to the main DB file before file-copy backups.
-         */
-        fun checkpoint(context: Context) {
-            runCatching {
-                val db = getInstance(context)
-                db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { }
             }
         }
 

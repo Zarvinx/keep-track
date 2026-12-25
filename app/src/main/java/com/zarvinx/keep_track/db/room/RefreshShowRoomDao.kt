@@ -1,11 +1,11 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.Dao
-import androidx.room.ColumnInfo
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Update
+import androidx.room3.Dao
+import androidx.room3.ColumnInfo
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
+import androidx.room3.Update
 
 /**
  * Lightweight projection of an episode row used while reconciling refresh results.
@@ -82,7 +82,7 @@ interface RefreshShowRoomDao {
      * @return number of updated rows.
      */
     @Update(entity = ShowEntity::class)
-    fun updateShow(update: RefreshShowUpdate): Int
+    suspend fun updateShow(update: RefreshShowUpdate): Int
 
     /**
      * Returns the current persisted episodes for a show so callers can diff remote results.
@@ -91,7 +91,7 @@ interface RefreshShowRoomDao {
         "SELECT _id AS id, tmdb_id AS tmdbId, season_number AS seasonNumber, episode_number AS episodeNumber " +
             "FROM episodes WHERE show_id = :showId"
     )
-    fun getEpisodesForShow(showId: Int): List<ExistingEpisodeRow>
+    suspend fun getEpisodesForShow(showId: Int): List<ExistingEpisodeRow>
 
     /**
      * Updates one existing episode row.
@@ -99,7 +99,7 @@ interface RefreshShowRoomDao {
      * @return number of updated rows.
      */
     @Update(entity = EpisodeEntity::class)
-    fun updateEpisode(update: RefreshEpisodeUpdate): Int
+    suspend fun updateEpisode(update: RefreshEpisodeUpdate): Int
 
     /**
      * Inserts a new episode row for the given show.
@@ -107,7 +107,7 @@ interface RefreshShowRoomDao {
      * @return inserted row id.
      */
     @Insert
-    fun insertEpisode(episode: EpisodeEntity): Long
+    suspend fun insertEpisode(episode: EpisodeEntity): Long
 
     /**
      * Deletes one episode by primary key.
@@ -115,17 +115,17 @@ interface RefreshShowRoomDao {
      * @return number of deleted rows.
      */
     @Query("DELETE FROM episodes WHERE _id = :episodeId")
-    fun deleteEpisodeById(episodeId: Int): Int
+    suspend fun deleteEpisodeById(episodeId: Int): Int
 
     /**
      * Upserts season name rows, replacing any existing entry for the same show/season pair.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun upsertSeasonNames(seasons: List<SeasonEntity>)
+    suspend fun upsertSeasonNames(seasons: List<SeasonEntity>)
 
     /**
      * Removes all season name rows for a show before re-inserting fresh data.
      */
     @Query("DELETE FROM seasons WHERE show_id = :showId")
-    fun deleteSeasonNamesForShow(showId: Int)
+    suspend fun deleteSeasonNamesForShow(showId: Int)
 }

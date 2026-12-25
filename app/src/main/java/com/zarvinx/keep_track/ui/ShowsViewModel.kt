@@ -101,7 +101,7 @@ class ShowsViewModel @Inject constructor(
         }
     }
     
-    private fun loadShows(
+    private suspend fun loadShows(
         showRows: List<ShowListRow>,
         episodeRows: List<EpisodeCountRow>,
         filter: Int,
@@ -187,7 +187,7 @@ class ShowsViewModel @Inject constructor(
         val airDate: Long?
     )
     
-    private fun getNextEpisode(showId: Int): NextEpisodeInfo? {
+    private suspend fun getNextEpisode(showId: Int): NextEpisodeInfo? {
         val row = appReadDao.getNextEpisodeInfo(showId) ?: return null
         val airDateSeconds = row.firstAired ?: 0L
         return NextEpisodeInfo(

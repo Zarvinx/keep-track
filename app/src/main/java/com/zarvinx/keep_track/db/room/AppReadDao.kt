@@ -1,7 +1,7 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.Dao
-import androidx.room.Query
+import androidx.room3.Dao
+import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -102,13 +102,13 @@ interface AppReadDao {
      * Returns external IDs for a show, or null if the show does not exist.
      */
     @Query("SELECT tvdb_id AS tvdbId, tmdb_id AS tmdbId, imdb_id AS imdbId FROM shows WHERE _id = :showId LIMIT 1")
-    fun getRefreshShowIds(showId: Int): RefreshShowIdsRow?
+    suspend fun getRefreshShowIds(showId: Int): RefreshShowIdsRow?
 
     /**
      * Returns all shows sorted by name for bulk refresh operations.
      */
     @Query("SELECT _id AS id, name AS name FROM shows ORDER BY name ASC")
-    fun getAllShowsForRefresh(): List<ShowIdNameRow>
+    suspend fun getAllShowsForRefresh(): List<ShowIdNameRow>
 
     /**
      * Returns episodes for one season ordered by episode number.
@@ -118,7 +118,7 @@ interface AppReadDao {
             "name AS name, overview AS overview, first_aired AS firstAired, watched AS watched " +
             "FROM episodes WHERE show_id = :showId AND season_number = :seasonNumber ORDER BY episode_number ASC"
     )
-    fun getEpisodesForSeason(showId: Int, seasonNumber: Int): List<EpisodeListRow>
+    suspend fun getEpisodesForSeason(showId: Int, seasonNumber: Int): List<EpisodeListRow>
 
     /**
      * Returns the earliest unwatched non-special episode for a show.
@@ -129,7 +129,7 @@ interface AppReadDao {
             "FROM episodes WHERE show_id = :showId AND season_number != 0 AND (watched == 0 OR watched IS NULL) " +
             "ORDER BY season_number ASC, episode_number ASC LIMIT 1"
     )
-    fun getNextUnwatchedEpisode(showId: Int): NextEpisodeRow?
+    suspend fun getNextUnwatchedEpisode(showId: Int): NextEpisodeRow?
 
     /**
      * Emits show list projections whenever the underlying show rows change.
@@ -162,5 +162,5 @@ interface AppReadDao {
             "FROM episodes WHERE show_id = :showId AND season_number != 0 AND (watched == 0 OR watched IS NULL) " +
             "ORDER BY season_number ASC, episode_number ASC LIMIT 1"
     )
-    fun getNextEpisodeInfo(showId: Int): NextEpisodeInfoRow?
+    suspend fun getNextEpisodeInfo(showId: Int): NextEpisodeInfoRow?
 }

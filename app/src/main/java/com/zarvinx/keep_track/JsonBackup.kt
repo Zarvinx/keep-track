@@ -3,9 +3,12 @@ package com.zarvinx.keep_track
 import android.content.Context
 import android.util.Log
 import androidx.preference.PreferenceManager
+import androidx.room3.withReadTransaction
+import androidx.room3.withWriteTransaction
 import coil3.imageLoader
 import com.zarvinx.keep_track.db.room.AppDatabase
 import com.zarvinx.keep_track.db.room.EpisodeEntity
+import com.zarvinx.keep_track.db.room.SeasonEntity
 import com.zarvinx.keep_track.db.room.ShowEntity
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,7 +18,7 @@ import java.util.Locale
 
 object JsonBackup {
     private const val TAG = "JsonBackup"
-    private const val BACKUP_VERSION = 1
+    private const val BACKUP_VERSION = 2
 
     // User-facing settings to include. Excludes runtime state and device-specific values.
     private val SETTINGS_KEYS = setOf(
@@ -29,9 +32,10 @@ object JsonBackup {
         AutoBackupHelper.KEY_PREF_AUTO_BACKUP_RETENTION,
     )
 
-    fun exportToJson(context: Context): String {
+    suspend fun exportToJson(context: Context): String {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val dao = AppDatabase.getInstance(context).backupDao()
+        val db = AppDatabase.getInstance(context)
+        val dao = db.backupDao()
 
         val root = JSONObject()
         root.put("backup_version", BACKUP_VERSION)
@@ -52,30 +56,53 @@ object JsonBackup {
         }
         root.put("settings", settings)
 
-        // Shows
-        val shows = dao.getAllShows()
-        val showsArray = JSONArray()
-        for (show in shows) {
-            showsArray.put(showToJson(show))
+        val (shows, episodes, seasons) = db.withReadTransaction {
+            Triple(dao.getAllShows(), dao.getAllEpisodes(), dao.getAllSeasons())
         }
-        root.put("shows", showsArray)
-
-        // Episodes
-        val episodes = dao.getAllEpisodes()
-        val episodesArray = JSONArray()
-        for (episode in episodes) {
-            episodesArray.put(episodeToJson(episode))
-        }
-        root.put("episodes", episodesArray)
+        root.put("shows", JSONArray(shows.map(::showToJson)))
+        root.put("episodes", JSONArray(episodes.map(::episodeToJson)))
+        root.put("seasons", JSONArray(seasons.map { season ->
+            JSONObject()
+                .put("show_id", season.showId)
+                .put("season_number", season.seasonNumber)
+                .put("name", season.name)
+        }))
 
         Log.i(TAG, "Exported ${shows.size} shows and ${episodes.size} episodes.")
         return root.toString(2)
     }
 
-    fun importFromJson(context: Context, json: String) {
+    suspend fun importFromJson(context: Context, json: String) {
         val root = JSONObject(json)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val dao = AppDatabase.getInstance(context).backupDao()
+        val db = AppDatabase.getInstance(context)
+        val dao = db.backupDao()
+
+        val version = root.getInt("backup_version")
+        require(version in 1..BACKUP_VERSION) { "Unsupported backup version $version" }
+        val showsArray = root.getJSONArray("shows")
+        val episodesArray = root.getJSONArray("episodes")
+        // Version 1 predates season names. Never reuse names from the previous library.
+        val seasons = if (version >= 2) root.getJSONArray("seasons") else JSONArray()
+        db.withWriteTransaction {
+            dao.deleteAllEpisodes()
+            dao.deleteAllSeasons()
+            dao.deleteAllShows()
+            for (i in 0 until showsArray.length()) {
+                dao.insertShow(showFromJson(showsArray.getJSONObject(i)))
+            }
+            for (i in 0 until episodesArray.length()) {
+                dao.insertEpisode(episodeFromJson(episodesArray.getJSONObject(i)))
+            }
+            for (i in 0 until seasons.length()) {
+                val row = seasons.getJSONObject(i)
+                dao.insertSeason(SeasonEntity(
+                    showId = row.getInt("show_id"),
+                    seasonNumber = row.getInt("season_number"),
+                    name = row.optString("name").takeUnless { row.isNull("name") }
+                ))
+            }
+        }
 
         // Settings — skip the backup dir URI since it's device-specific
         root.optJSONObject("settings")?.let { settings ->
@@ -93,22 +120,6 @@ object JsonBackup {
                 }
             }
             editor.apply()
-        }
-
-        // Clear existing data (episodes first to avoid FK violations)
-        dao.deleteAllEpisodes()
-        dao.deleteAllShows()
-
-        // Restore shows (preserving original IDs so episode show_id references remain valid)
-        val showsArray = root.getJSONArray("shows")
-        for (i in 0 until showsArray.length()) {
-            dao.insertShow(showFromJson(showsArray.getJSONObject(i)))
-        }
-
-        // Restore episodes
-        val episodesArray = root.getJSONArray("episodes")
-        for (i in 0 until episodesArray.length()) {
-            dao.insertEpisode(episodeFromJson(episodesArray.getJSONObject(i)))
         }
 
         Log.i(TAG, "Imported ${showsArray.length()} shows and ${episodesArray.length()} episodes.")

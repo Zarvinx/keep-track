@@ -1,12 +1,13 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 
 object AppDatabaseMigrations {
     val MIGRATION_14_15 = object : Migration(14, 15) {
-        override fun migrate(database: SupportSQLiteDatabase) {
-            database.execSQL(
+        override suspend fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
                 "CREATE TABLE IF NOT EXISTS seasons (" +
                     "show_id INTEGER NOT NULL, " +
                     "season_number INTEGER NOT NULL, " +

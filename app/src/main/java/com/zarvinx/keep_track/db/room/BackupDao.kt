@@ -1,27 +1,36 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
 
 @Dao
 interface BackupDao {
+    @Query("SELECT * FROM seasons")
+    suspend fun getAllSeasons(): List<SeasonEntity>
+
+    @Query("DELETE FROM seasons")
+    suspend fun deleteAllSeasons()
+
+    @Insert
+    suspend fun insertSeason(season: SeasonEntity)
+
     @Query("SELECT * FROM shows")
-    fun getAllShows(): List<ShowEntity>
+    suspend fun getAllShows(): List<ShowEntity>
 
     @Query("SELECT * FROM episodes")
-    fun getAllEpisodes(): List<EpisodeEntity>
+    suspend fun getAllEpisodes(): List<EpisodeEntity>
 
     @Query("DELETE FROM episodes")
-    fun deleteAllEpisodes()
+    suspend fun deleteAllEpisodes()
 
     @Query("DELETE FROM shows")
-    fun deleteAllShows()
+    suspend fun deleteAllShows()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertShow(show: ShowEntity)
+    suspend fun insertShow(show: ShowEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertEpisode(episode: EpisodeEntity)
+    suspend fun insertEpisode(episode: EpisodeEntity)
 }

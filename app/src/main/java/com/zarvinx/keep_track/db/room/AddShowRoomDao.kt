@@ -1,9 +1,9 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
 
 /**
  * DAO used by add-show flows to check duplicates and insert show/episode rows.
@@ -14,26 +14,26 @@ interface AddShowRoomDao {
      * Returns a show id matching a TMDB id, or null if no match exists.
      */
     @Query("SELECT _id FROM shows WHERE tmdb_id = :tmdbId LIMIT 1")
-    fun findShowIdByTmdbId(tmdbId: Int): Int?
+    suspend fun findShowIdByTmdbId(tmdbId: Int): Int?
 
     /**
      * Returns a show id matching a TVDB id, or null if no match exists.
      */
     @Query("SELECT _id FROM shows WHERE tvdb_id = :tvdbId LIMIT 1")
-    fun findShowIdByTvdbId(tvdbId: Int): Int?
+    suspend fun findShowIdByTvdbId(tvdbId: Int): Int?
 
     /**
      * Returns a show id matching an IMDb id, or null if no match exists.
      */
     @Query("SELECT _id FROM shows WHERE imdb_id = :imdbId LIMIT 1")
-    fun findShowIdByImdbId(imdbId: String): Int?
+    suspend fun findShowIdByImdbId(imdbId: String): Int?
 
     @Insert
-    fun insertShow(show: ShowEntity): Long
+    suspend fun insertShow(show: ShowEntity): Long
 
     @Insert
-    fun insertEpisode(episode: EpisodeEntity): Long
+    suspend fun insertEpisode(episode: EpisodeEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertSeasonNames(seasons: List<SeasonEntity>)
+    suspend fun insertSeasonNames(seasons: List<SeasonEntity>)
 }

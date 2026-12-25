@@ -1,5 +1,7 @@
 package com.zarvinx.keep_track.db.room
 
+import androidx.room3.executeSQL
+import androidx.room3.withWriteTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.Dispatchers
@@ -29,26 +31,16 @@ class EpisodeWatchStateWriterTest {
     @Test
     fun setSeasonWatched_marksOnlyAlreadyAiredEpisodes() = runBlocking(Dispatchers.IO) {
         val db = AppDatabase.getInstance(context)
-        val sqlDb = db.openHelper.writableDatabase
-
         val showId = 1001
         val nowSeconds = System.currentTimeMillis() / 1000
-        val airedEpisodeTime = nowSeconds - 86_400
-        val futureEpisodeTime = nowSeconds + 86_400
-
-        sqlDb.execSQL(
-            "INSERT INTO shows (_id, tmdb_id, name, language, starred, archived) VALUES (?, ?, ?, ?, ?, ?)",
-            arrayOf<Any>(showId, 1001, "Test Show", "en", 0, 0)
-        )
-
-        sqlDb.execSQL(
-            "INSERT INTO episodes (_id, show_id, name, season_number, episode_number, first_aired, watched) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            arrayOf<Any>(2001, showId, "Aired episode", 1, 1, airedEpisodeTime, 0)
-        )
-        sqlDb.execSQL(
-            "INSERT INTO episodes (_id, show_id, name, season_number, episode_number, first_aired, watched) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            arrayOf<Any>(2002, showId, "Future episode", 1, 2, futureEpisodeTime, 0)
-        )
+        db.withWriteTransaction {
+            executeSQL("INSERT INTO shows (_id, tmdb_id, name) VALUES ($showId, 1001, 'Test Show')")
+            executeSQL(
+                "INSERT INTO episodes (show_id, name, season_number, episode_number, first_aired, watched) VALUES " +
+                    "($showId, 'Aired episode', 1, 1, ${nowSeconds - 86400}, 0), " +
+                    "($showId, 'Future episode', 1, 2, ${nowSeconds + 86400}, 0)"
+            )
+        }
 
         val writer = EpisodeWatchStateWriter(context)
         writer.setSeasonWatched(showId = showId, seasonNumber = 1, watched = true)

@@ -1,6 +1,7 @@
 package com.zarvinx.keep_track.db.room
 
 import android.content.Context
+import androidx.room3.withWriteTransaction
 import com.zarvinx.keep_track.tvdb.Episode
 import com.zarvinx.keep_track.tvdb.Show
 import org.apache.commons.collections4.map.MultiKeyMap
@@ -19,7 +20,7 @@ class RefreshShowWriter(
     /**
      * Reconciles one show and its episode set against remote data.
      */
-    fun refreshShow(
+    suspend fun refreshShow(
         showId: Int,
         show: Show,
         episodes: MutableList<Episode>
@@ -27,8 +28,8 @@ class RefreshShowWriter(
         refreshWithRoom(showId, show, episodes)
     }
 
-    private fun refreshWithRoom(showId: Int, show: Show, episodes: MutableList<Episode>) {
-        roomDb.runInTransaction {
+    private suspend fun refreshWithRoom(showId: Int, show: Show, episodes: MutableList<Episode>) {
+        roomDb.withWriteTransaction {
             refreshDao.updateShow(show.toRefreshShowUpdate(showId))
 
             val seasonPairMap = MultiKeyMap<Any, Episode>()

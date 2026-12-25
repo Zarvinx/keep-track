@@ -1,10 +1,10 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.Dao
-import androidx.room.ColumnInfo
-import androidx.room.Delete
-import androidx.room.Query
-import androidx.room.Update
+import androidx.room3.Dao
+import androidx.room3.ColumnInfo
+import androidx.room3.Delete
+import androidx.room3.Query
+import androidx.room3.Update
 
 data class ShowStarredUpdate(
     @ColumnInfo(name = "_id")
@@ -36,7 +36,7 @@ interface ShowMutationsDao {
      * @return number of updated rows.
      */
     @Update(entity = ShowEntity::class)
-    fun updateStarred(update: ShowStarredUpdate): Int
+    suspend fun updateStarred(update: ShowStarredUpdate): Int
 
     /**
      * Sets the archived flag for one show.
@@ -44,7 +44,7 @@ interface ShowMutationsDao {
      * @return number of updated rows.
      */
     @Update(entity = ShowEntity::class)
-    fun updateArchived(update: ShowArchivedUpdate): Int
+    suspend fun updateArchived(update: ShowArchivedUpdate): Int
 
     /**
      * Deletes all episodes for a show.
@@ -52,7 +52,10 @@ interface ShowMutationsDao {
      * @return number of deleted episode rows.
      */
     @Query("DELETE FROM episodes WHERE show_id = :showId")
-    fun deleteEpisodesByShowId(showId: Int): Int
+    suspend fun deleteEpisodesByShowId(showId: Int): Int
+
+    @Query("DELETE FROM seasons WHERE show_id = :showId")
+    suspend fun deleteSeasonsByShowId(showId: Int)
 
     /**
      * Deletes one show row by id.
@@ -60,5 +63,5 @@ interface ShowMutationsDao {
      * @return number of deleted show rows.
      */
     @Delete(entity = ShowEntity::class)
-    fun deleteShowById(show: ShowDeleteRef): Int
+    suspend fun deleteShowById(show: ShowDeleteRef): Int
 }

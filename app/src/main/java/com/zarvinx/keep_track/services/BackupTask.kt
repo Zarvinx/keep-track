@@ -11,16 +11,15 @@ import com.zarvinx.keep_track.JsonBackup
 import com.zarvinx.keep_track.KeepTrackApplication
 import com.zarvinx.keep_track.R
 import java.io.IOException
-import java.util.concurrent.Callable
 
 class BackupTask(
     private val destinationFileName: String,
     private val showToast: Boolean = true,
     private val maxBackupCount: Int? = null
-) : Callable<Void?> {
+) : BackgroundTask<Void?> {
     private val context: Context = KeepTrackApplication.instance.applicationContext
 
-    override fun call(): Void? {
+    override suspend fun call(): Void? {
         Log.i(TAG, "Backing up library.")
 
         val dirUri = FileUtilities.get_backup_dir_uri(context)

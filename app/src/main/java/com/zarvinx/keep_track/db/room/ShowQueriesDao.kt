@@ -1,7 +1,7 @@
 package com.zarvinx.keep_track.db.room
 
-import androidx.room.Dao
-import androidx.room.Query
+import androidx.room3.Dao
+import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -25,7 +25,7 @@ interface ShowQueriesDao {
      * Returns the show name for one id, or null when missing.
      */
     @Query("SELECT name FROM shows WHERE _id = :showId LIMIT 1")
-    fun getShowNameById(showId: Int): String?
+    suspend fun getShowNameById(showId: Int): String?
 
     /**
      * Returns a show details projection for one id, or null when missing.
@@ -35,7 +35,7 @@ interface ShowQueriesDao {
             "overview AS overview, first_aired AS firstAired " +
             "FROM shows WHERE _id = :showId LIMIT 1"
     )
-    fun getShowDetailsById(showId: Int): ShowDetailsRow?
+    suspend fun getShowDetailsById(showId: Int): ShowDetailsRow?
 
     @Query(
         "SELECT name AS name, starred AS starred, archived AS archived, poster_path AS posterPath, " +

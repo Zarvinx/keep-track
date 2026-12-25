@@ -52,7 +52,7 @@ Primary write path:
 4. ViewModel flows emit updated rows and UI re-renders.
 
 ## Background Work Model
-- `AsyncTask.executeAsync` runs `Callable` workloads on `Dispatchers.IO`.
+- `AsyncTask.executeAsync` runs suspending `BackgroundTask` workloads on `Dispatchers.IO`.
 - Optional callbacks (`onSuccess`, `onError`) are marshaled to `Dispatchers.Main`.
 - Long-running/bulk operations post user-visible status through toasts and notifications.
 - Scheduled operations:
@@ -121,7 +121,7 @@ sequenceDiagram
 
 ## Extension Points
 - Add sorting/filtering behavior in `ShowsViewModel` with new DAO projections in `AppReadDao`.
-- Add new sync tasks by implementing `Callable` in `services/` and wiring through `AsyncTask`.
+- Add new sync tasks by implementing `BackgroundTask` in `services/` and wiring through `AsyncTask`.
 - Add provider/source integrations by extending `RefreshShowUtil` and writer reconciliation boundaries.
 - Add new destinations through `AppDestination`, route builders, and `AppNavGraph` entries.
 
@@ -129,4 +129,6 @@ sequenceDiagram
 - `AutoRefreshHelper.Service` and `RefreshShowService` still rely on deprecated `IntentService`.
 - Connectivity checks in `AutoRefreshHelper` use deprecated network APIs.
 - Some utility method names are legacy snake_case (`FileUtilities`) and could be normalized in a future refactor.
-- Room currently wraps a legacy schema, and `ShowsProvider` remains in the app for legacy compatibility paths.
+- Room 3 uses Android SQLite with the existing `keep_track.db` filename and schema 15. Keep the 14 → 15 migration and avoid destructive fallback.
+- Local tests copy fixed snapshots from `app/src/test/resources/databases` before opening them. The v14 file was built from the exported schema. The v15 file was written by Room 2.8.5. Keep these originals when changing Room versions.
+- JSON backups use format 2 for season names. Version 1 backups still restore shows and episodes. Database restore uses one write transaction.

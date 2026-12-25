@@ -8,7 +8,6 @@ import com.zarvinx.keep_track.KeepTrackApplication
 import com.zarvinx.keep_track.R
 import com.zarvinx.keep_track.db.room.ShowLibraryWriter
 import com.zarvinx.keep_track.tvdb.Client
-import java.util.concurrent.Callable
 
 /**
  * Background task that fetches and inserts a show selected from add-search flow.
@@ -19,14 +18,14 @@ class AddShowTask(
     private val tmdbId: Int,
     private val showName: String,
     private val showLanguage: String
-) : Callable<Void?> {
+) : BackgroundTask<Void?> {
     private val context: Context = KeepTrackApplication.instance.applicationContext
     private val showLibraryWriter = ShowLibraryWriter(context)
 
     /**
      * Fetches show metadata and inserts it when missing.
      */
-    override fun call(): Void? {
+    override suspend fun call(): Void? {
         val tmdbClient = Client()
         val showCheck = tmdbClient.getShow(tmdbId, showLanguage, false)
 

@@ -37,7 +37,7 @@ object RefreshShowUtil {
      * @return true when refresh data was fetched and written; false otherwise.
      */
     @JvmStatic
-    fun refreshShow(
+    suspend fun refreshShow(
         showId: Int,
         logFailures: Boolean = true
     ): Boolean {
@@ -79,7 +79,7 @@ object RefreshShowUtil {
         }
     }
 
-    private fun getShowIds(showId: Int): HashMap<String, String> {
+    private suspend fun getShowIds(showId: Int): HashMap<String, String> {
         val showIds = HashMap<String, String>()
         val row = AppDatabase.getInstance(KeepTrackApplication.instance.applicationContext)
             .appReadDao()

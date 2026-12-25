@@ -8,18 +8,17 @@ import com.zarvinx.keep_track.KeepTrackApplication
 import com.zarvinx.keep_track.R
 import com.zarvinx.keep_track.RefreshShowUtil.refreshShow
 import com.zarvinx.keep_track.db.room.AppDatabase
-import java.util.concurrent.Callable
 
 /**
  * Background task that refreshes every show in the library.
  *
  * Progress and final summary are reported through notifications.
  */
-class RefreshAllShowsTask : Callable<Void?> {
+class RefreshAllShowsTask : BackgroundTask<Void?> {
     /**
      * Runs a full-library refresh and posts a success ratio summary (X/Y).
      */
-    override fun call(): Void? {
+    override suspend fun call(): Void? {
         val context: Context = KeepTrackApplication.instance.applicationContext
         val shows = AppDatabase.getInstance(context).appReadDao().getAllShowsForRefresh()
         val total = shows.size

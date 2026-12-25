@@ -114,8 +114,6 @@ kotlin {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
-    arg("room.incremental", "true")
-    arg("room.expandProjection", "true")
 }
 
 // Hilt 2.61 pulls in a metadata reader that only understands Kotlin through 2.4.
@@ -165,9 +163,8 @@ dependencies {
     implementation 'androidx.documentfile:documentfile:1.1.0'
 
     // Room
-    implementation 'androidx.room:room-runtime:2.8.5'
-    implementation 'androidx.room:room-ktx:2.8.5'
-    ksp 'androidx.room:room-compiler:2.8.5'
+    implementation 'androidx.room3:room3-runtime:3.0.3'
+    ksp 'androidx.room3:room3-compiler:3.0.3'
 
     // Hilt
     implementation 'com.google.dagger:hilt-android:2.61'
@@ -184,5 +181,5 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test:rules:1.7.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
-    androidTestImplementation 'androidx.room:room-testing:2.8.5'
+    androidTestImplementation 'androidx.room3:room3-testing:3.0.3'
 }
