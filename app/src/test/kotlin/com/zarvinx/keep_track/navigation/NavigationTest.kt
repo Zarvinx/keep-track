@@ -2,9 +2,12 @@ package com.zarvinx.keep_track.navigation
 
 import androidx.preference.PreferenceManager
 import com.zarvinx.keep_track.settings.colorToHex
+import com.zarvinx.keep_track.settings.readInitialAccentColorsMode
+import com.zarvinx.keep_track.Preferences
 import com.zarvinx.keep_track.ui.theme.readAppearance
 import org.robolectric.annotation.GraphicsMode
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.navigation3.runtime.NavBackStack
@@ -77,6 +80,47 @@ class NavigationTest {
     }
 
     @Test
+    fun newAndRetiredDefaultsFollowWallpaperAndPreserveChosenBackgrounds() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ui.activity)
+        assertEquals(Preferences.BACKGROUND_GRADIENT_NIGHT_MINT, readAppearance(prefs).background.id)
+        for (mode in listOf(null, "app", "dynamic", "unknown")) {
+            prefs.edit().putString(Preferences.KEY_PREF_ACCENT_COLORS_MODE, mode).apply()
+            assertEquals("dynamic", readInitialAccentColorsMode(prefs, true))
+            assertEquals("match", readInitialAccentColorsMode(prefs, false))
+        }
+        prefs.edit().putString(Preferences.KEY_PREF_BACKGROUND_GRADIENT, "mist_blue")
+            .putString(Preferences.KEY_PREF_ACCENT_COLORS_MODE, "preset:azure").apply()
+        assertEquals("mist_blue", readAppearance(prefs).background.id)
+        assertEquals("preset:azure", readAppearance(prefs).accent)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun appIconSelectionSurvivesRecreationAndCanReturnToDefault() {
+        ui.onNodeWithContentDescription("Settings").performClick()
+        ui.onNodeWithText("Appearance").performClick()
+        val icons = listOf("Solar Flare", "Arctic Blue", "Acid Green", "Vintage Cream",
+            "Synthwave", "Retro White", "Rainbow Pride", "Bi Pride", "Trans Pride")
+        val context = ui.activity.applicationContext
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .setPackage(context.packageName)
+        fun assertLauncher(label: String) {
+            val activity = context.packageManager.queryIntentActivities(launcher, 0).single().activityInfo
+            assertEquals(context.packageName + ".launcher." + label.replace(" ", ""), activity.name)
+            assertEquals(MainActivity::class.java.name, activity.targetActivity)
+            ui.onNodeWithText(label).assertDoesNotExist()
+            ui.onNodeWithContentDescription(label).assertIsSelected()
+        }
+
+        assertLauncher(icons.first())
+        for (label in icons.drop(1) + icons.first()) {
+            ui.onNodeWithContentDescription(label).performScrollTo().performClick()
+            if (label == "Bi Pride") ui.activityRule.scenario.recreate()
+            assertLauncher(label)
+        }
+    }
+
+    @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun appearanceKeepsSelectionsAndCustomEditorDraft() {
         ui.onNodeWithContentDescription("Settings").performClick()
@@ -86,7 +130,6 @@ class NavigationTest {
         ui.onNodeWithContentDescription("Indigo").assertIsSelected()
         ui.onNodeWithText("Dark").performClick()
         ui.onNodeWithContentDescription("Indigo").assertIsSelected()
-        ui.onNodeWithText("Adjusted for readability").assertDoesNotExist()
         ui.onNodeWithContentDescription("Gold").performScrollTo().performClick()
         assertEquals("preset:gold", readAppearance(prefs).accent)
         ui.onNodeWithContentDescription("Night Mint").performScrollTo().performClick()
@@ -115,7 +158,8 @@ class NavigationTest {
         ui.onNode(hasSetTextAction()).performTextReplacement("2B1AAD")
         ui.onNodeWithText("Save").performClick()
         assertEquals("custom:#2b1aad", readAppearance(prefs).accent)
-        ui.onNodeWithText("Adjusted for readability").assertExists()
+        assertEquals(true, readAppearance(prefs).adjustCustomAccent)
+        ui.onNodeWithText("Adjusted for readability").assertDoesNotExist()
         ui.onNodeWithContentDescription("Gold").performScrollTo().performClick()
         ui.onNodeWithContentDescription("Custom accent").performScrollTo().performClick()
         ui.onNode(hasSetTextAction()).assertTextContains("2B1AAD", ignoreCase = true)
@@ -124,7 +168,6 @@ class NavigationTest {
         ui.onNodeWithText("Applied color · #2B1AAD").assertExists()
         ui.onNodeWithText("Save").performClick()
         assertEquals(false, readAppearance(prefs).adjustCustomAccent)
-        ui.onNodeWithText("Adjusted for readability").assertDoesNotExist()
         ui.activityRule.scenario.recreate()
         ui.onNodeWithContentDescription("Custom accent").performScrollTo().performClick()
         adjust.assertIsOff().performClick()

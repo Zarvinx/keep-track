@@ -54,18 +54,3 @@ fun buildBackgroundGradientOptions(
     val end = parseColorHexOrDefault(customEndHex, defaultCustomBackgroundEnd())
     return backgroundGradientOptions(start, end)
 }
-
-fun readInitialBackgroundGradient(
-    prefs: SharedPreferences
-): String {
-    val saved = prefs.getString(
-        Preferences.KEY_PREF_BACKGROUND_GRADIENT,
-        Preferences.BACKGROUND_GRADIENT_MIST_BLUE
-    ) ?: Preferences.BACKGROUND_GRADIENT_MIST_BLUE
-
-    val validIds = backgroundGradientOptions(
-        defaultCustomBackgroundStart(),
-        defaultCustomBackgroundEnd()
-    ).map { it.id }.toSet()
-    return if (saved in validIds) saved else Preferences.BACKGROUND_GRADIENT_MIST_BLUE
-}

@@ -1,0 +1,3 @@
+- Choose from nine app icons in Settings → Appearance, including three Pride designs.
+- New installs start with the Night Mint background. Your saved background stays the same.
+- The old “App default” accent now follows your wallpaper on Android 12 and newer. On older phones, it complements your background.

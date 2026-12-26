@@ -130,10 +130,10 @@ fun backgroundGradientOptions(
 )
 
 fun findBackgroundGradientOption(
-    id: String,
+    id: String?,
     customStartColor: Color = defaultCustomStart,
     customEndColor: Color = defaultCustomEnd
 ): BackgroundGradientOption {
     val options = backgroundGradientOptions(customStartColor, customEndColor)
-    return options.firstOrNull { it.id == id } ?: options.first()
+    return options.firstOrNull { it.id == id } ?: options.first { it.id == Preferences.BACKGROUND_GRADIENT_NIGHT_MINT }
 }

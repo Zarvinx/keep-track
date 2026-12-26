@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_solar_flare">#22202E</color>
+    <item type="mipmap" name="ic_solar_flare">@mipmap/icon_solar_flare</item>
+    <color name="icon_arctic_blue">#171F47</color>
+    <item type="mipmap" name="ic_arctic_blue">@mipmap/icon_arctic_blue</item>
+    <color name="icon_acid_green">#23262C</color>
+    <item type="mipmap" name="ic_acid_green">@mipmap/icon_acid_green</item>
+    <color name="icon_vintage_cream">#F8E8CE</color>
+    <item type="mipmap" name="ic_vintage_cream">@mipmap/icon_vintage_cream</item>
+    <color name="icon_synthwave">#33194B</color>
+    <item type="mipmap" name="ic_synthwave">@mipmap/icon_synthwave</item>
+    <color name="icon_retro_white">#162B39</color>
+    <item type="mipmap" name="ic_retro_white">@mipmap/icon_retro_white</item>
+    <color name="icon_rainbow_pride">#141329</color>
+    <item type="mipmap" name="ic_rainbow_pride">@mipmap/icon_rainbow_pride</item>
+    <color name="icon_bi_pride">#211336</color>
+    <item type="mipmap" name="ic_bi_pride">@mipmap/icon_bi_pride</item>
+    <color name="icon_trans_pride">#192842</color>
+    <item type="mipmap" name="ic_trans_pride">@mipmap/icon_trans_pride</item>
+</resources>

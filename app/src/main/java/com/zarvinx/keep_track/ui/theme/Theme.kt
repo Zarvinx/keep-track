@@ -4,7 +4,6 @@ import com.zarvinx.keep_track.settings.AccentPreset
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.lerp
 import com.zarvinx.keep_track.settings.readInitialAccentColorsMode
-import com.zarvinx.keep_track.settings.readInitialBackgroundGradient
 import com.zarvinx.keep_track.settings.readInitialCustomBackgroundStartHex
 import com.zarvinx.keep_track.settings.readInitialCustomBackgroundEndHex
 import com.zarvinx.keep_track.settings.parseColorHexOrDefault
@@ -85,7 +84,7 @@ internal fun readAppearance(prefs: SharedPreferences): Appearance {
     val end = parseColorHexOrDefault(readInitialCustomBackgroundEndHex(prefs), defaultCustomBackgroundEnd())
     return Appearance(
         prefs.getString(Preferences.KEY_PREF_THEME_MODE, null) ?: Preferences.THEME_MODE_SYSTEM,
-        findBackgroundGradientOption(readInitialBackgroundGradient(prefs), start, end),
+        findBackgroundGradientOption(prefs.getString(Preferences.KEY_PREF_BACKGROUND_GRADIENT, null), start, end),
         readInitialAccentColorsMode(prefs, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S),
         prefs.getBoolean(Preferences.KEY_ADJUST_CUSTOM_ACCENT, true)
     )

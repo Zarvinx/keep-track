@@ -2,6 +2,7 @@ package com.zarvinx.keep_track.settings
 
 import androidx.compose.ui.draw.rotate
 import android.os.Build
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.preference.PreferenceManager
 import coil3.compose.AsyncImage
+import com.zarvinx.keep_track.AppMessages
 import com.zarvinx.keep_track.Preferences as Pref
 import com.zarvinx.keep_track.R
 import com.zarvinx.keep_track.db.room.AppDatabase
@@ -56,8 +58,7 @@ fun AppearanceScreen(onNavigateBack: () -> Unit) {
     var editor by rememberSaveable { mutableStateOf<ColorEditor?>(null) }
 
     fun selectAccent(mode: String) {
-        prefs.edit().putString(Pref.KEY_PREF_ACCENT_COLORS_MODE, mode)
-            .putBoolean(Pref.KEY_PREF_DYNAMIC_COLORS, mode == Pref.ACCENT_COLORS_DYNAMIC).apply()
+        prefs.edit().putString(Pref.KEY_PREF_ACCENT_COLORS_MODE, mode).apply()
     }
 
     Scaffold(
@@ -136,10 +137,7 @@ fun AppearanceScreen(onNavigateBack: () -> Unit) {
                             if (option == custom) editor = ColorEditor.Accent else selectAccent(option.value)
                         }
                     }
-                    if (customAccent && current.adjustCustomAccent && customColor != MaterialTheme.colorScheme.primary) {
-                        Text(stringResource(R.string.appearance_tone), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    AppIconPicker()
                 }
             }
             if (wide) {
@@ -169,7 +167,6 @@ fun AppearanceScreen(onNavigateBack: () -> Unit) {
                         .putString(Pref.KEY_CUSTOM_ACCENT, start)
                         .putBoolean(Pref.KEY_ADJUST_CUSTOM_ACCENT, adjust)
                         .putString(Pref.KEY_PREF_ACCENT_COLORS_MODE, Pref.ACCENT_COLORS_CUSTOM_PREFIX + start.lowercase())
-                        .putBoolean(Pref.KEY_PREF_DYNAMIC_COLORS, false)
                         .apply()
                 } else {
                     prefs.edit().putString(Pref.KEY_PREF_BACKGROUND_GRADIENT_CUSTOM_START, start)
@@ -180,6 +177,39 @@ fun AppearanceScreen(onNavigateBack: () -> Unit) {
             }
         )
     }
+}
+
+@Composable
+private fun AppIconPicker() {
+    val context = LocalContext.current
+    var selected by remember(context) { mutableStateOf(LauncherIcon.current(context)) }
+    SectionTitle(stringResource(R.string.appearance_icon))
+    Swatches(columns = 3, values = LauncherIcon.entries) { icon ->
+        val active = icon == selected
+        val shape = RoundedCornerShape(24)
+        val color = MaterialTheme.colorScheme.primary
+        Box(
+            Modifier.size(76.dp).clip(shape)
+                .then(if (active) Modifier.border(2.dp, color, shape) else Modifier)
+                .selectable(active, role = Role.RadioButton) {
+                    try {
+                        LauncherIcon.select(context, icon)
+                        selected = icon
+                    } catch (failure: RuntimeException) {
+                        AppMessages.show(R.string.appearance_icon_failed, error = true)
+                    }
+                }.padding(5.dp)
+        ) {
+            Image(painterResource(icon.preview), stringResource(icon.label), Modifier.fillMaxSize())
+            if (active) {
+                Icon(Icons.Default.Check, null,
+                    Modifier.align(Alignment.BottomEnd).size(20.dp).background(color, CircleShape).padding(2.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+    }
+    Text(stringResource(R.string.appearance_icon_hint), Modifier.padding(top = 8.dp),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

@@ -88,7 +88,19 @@
   <string name="pref_auto_refresh_wifi_only_title">Only on unmetered connections</string>
   <string name="pref_language_title">Language</string>
   <string name="appearance">Appearance</string>
-  <string name="appearance_summary">Theme, background and accent color</string>
+  <string name="appearance_summary">Theme, background, accent color and app icon</string>
+  <string name="appearance_icon">App icon</string>
+  <string name="appearance_icon_hint">Your launcher may take a moment to update. Themed icons use system colors.</string>
+  <string name="appearance_icon_failed">Couldn’t change the app icon</string>
+  <string name="icon_solar_flare" translatable="false">Solar Flare</string>
+  <string name="icon_arctic_blue" translatable="false">Arctic Blue</string>
+  <string name="icon_acid_green" translatable="false">Acid Green</string>
+  <string name="icon_vintage_cream" translatable="false">Vintage Cream</string>
+  <string name="icon_synthwave" translatable="false">Synthwave</string>
+  <string name="icon_retro_white" translatable="false">Retro White</string>
+  <string name="icon_rainbow_pride" translatable="false">Rainbow Pride</string>
+  <string name="icon_bi_pride" translatable="false">Bi Pride</string>
+  <string name="icon_trans_pride" translatable="false">Trans Pride</string>
   <string name="appearance_system">System</string>
   <string name="appearance_background">Background</string>
   <string name="appearance_accent">Accent</string>
@@ -107,7 +119,6 @@
   <string name="adjust_accent">Adjust for readability</string>
   <string name="accent_auto_hint">Lighten or darken the color when contrast is low.</string>
   <string name="accent_exact_hint">Use the exact hex in both themes.</string>
-  <string name="appearance_tone">Adjusted for readability</string>
   <string name="pref_theme_title">Theme</string>
   <string name="pref_background_gradient_title">Background gradient</string>
   <string name="pref_background_gradient_custom_title">Custom gradient colors</string>
@@ -116,8 +127,6 @@
   <string name="pref_theme_dark">Dark</string>
   <string name="pref_accent_colors_title">Accent colors</string>
   <string name="pref_accent_colors_dynamic">Use wallpaper colors</string>
-  <string name="pref_accent_colors_app">App default</string>
-  <string name="pref_accent_colors_unavailable_summary">App default (dynamic colors require Android 12+).</string>
   <string name="restore_dialog_no_backups_message">No backups found in \'%s\' folder.</string>
   <string name="restore_dialog_no_folder_set">No backup folder selected. Choose a folder in Backup settings first.</string>
   <string name="restore_dialog_title">Restore from backup</string>

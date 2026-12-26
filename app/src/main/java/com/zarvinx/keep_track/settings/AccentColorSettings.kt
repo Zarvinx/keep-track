@@ -47,12 +47,6 @@ fun buildAccentColorOptions(
                 )
             )
         }
-        add(
-            AccentColorOption(
-                value = Preferences.ACCENT_COLORS_APP,
-                label = stringResolver(R.string.pref_accent_colors_app)
-            )
-        )
         add(AccentColorOption(Preferences.ACCENT_COLORS_MATCH, stringResolver(R.string.complement_background)))
         AccentPreset.entries.forEach { preset ->
             add(AccentColorOption(preset.id, preset.label, preset.shade(isDark)))
@@ -64,30 +58,14 @@ fun readInitialAccentColorsMode(
     prefs: SharedPreferences,
     dynamicColorsSupported: Boolean
 ): String {
-    val mode = if (prefs.contains(Preferences.KEY_PREF_ACCENT_COLORS_MODE)) {
-        prefs.getString(
-            Preferences.KEY_PREF_ACCENT_COLORS_MODE,
-            Preferences.ACCENT_COLORS_DYNAMIC
-        ) ?: Preferences.ACCENT_COLORS_DYNAMIC
-    } else {
-        val legacyDynamicEnabled = prefs.getBoolean(Preferences.KEY_PREF_DYNAMIC_COLORS, true)
-        if (legacyDynamicEnabled) Preferences.ACCENT_COLORS_DYNAMIC else Preferences.ACCENT_COLORS_APP
-    }
-
+    val mode = prefs.getString(Preferences.KEY_PREF_ACCENT_COLORS_MODE, null).orEmpty()
     if (mode.startsWith(Preferences.ACCENT_COLORS_CUSTOM_PREFIX)) {
         val hex = mode.removePrefix(Preferences.ACCENT_COLORS_CUSTOM_PREFIX)
         if (hex.equals(prefs.getString(Preferences.KEY_CUSTOM_ACCENT, null), ignoreCase = true)) return mode
         return AccentPreset.entries.find { it.legacyHex.equals(hex, ignoreCase = true) }?.id ?: mode
     }
-    return if (!dynamicColorsSupported && mode == Preferences.ACCENT_COLORS_DYNAMIC) {
-        Preferences.ACCENT_COLORS_APP
-    } else if (mode == Preferences.ACCENT_COLORS_APP ||
-        mode == Preferences.ACCENT_COLORS_DYNAMIC ||
-        mode == Preferences.ACCENT_COLORS_MATCH ||
-        AccentPreset.entries.any { it.id == mode }
-    ) {
-        mode
-    } else {
-        Preferences.ACCENT_COLORS_APP
-    }
+    if (mode == Preferences.ACCENT_COLORS_MATCH || AccentPreset.entries.any { it.id == mode }) return mode
+
+    // Fresh installs and the retired "app" blue both follow the system when supported.
+    return if (dynamicColorsSupported) Preferences.ACCENT_COLORS_DYNAMIC else Preferences.ACCENT_COLORS_MATCH
 }
